@@ -2,6 +2,32 @@
  * Progressive level definitions for AMBER CENTRIFUGE (G1288).
  * Minimum 5 playable levels with increasing difficulty and distinct cavern themes.
  */
+export const DIFFICULTIES = {
+  EASY: { id: "EASY", label: "EASY", oreSpeed: 0.8, resinSpeed: 0.8, resinRate: 1.25, targetRatio: 0.5 },
+  MEDIUM: { id: "MEDIUM", label: "MEDIUM", oreSpeed: 1.0, resinSpeed: 1.0, resinRate: 1.0, targetRatio: 0.6 },
+  HARD: { id: "HARD", label: "HARD", oreSpeed: 1.3, resinSpeed: 1.25, resinRate: 0.8, targetRatio: 0.75 },
+  EXPERT: { id: "EXPERT", label: "EXPERT", oreSpeed: 1.65, resinSpeed: 1.5, resinRate: 0.65, targetRatio: 0.85 },
+};
+
+const DIFF_KEY = "amber_centrifuge_difficulty";
+
+export function getSelectedDifficulty() {
+  try {
+    const saved = localStorage.getItem(DIFF_KEY) || "MEDIUM";
+    return DIFFICULTIES[saved] ? saved : "MEDIUM";
+  } catch {
+    return "MEDIUM";
+  }
+}
+
+export function setSelectedDifficulty(diffId) {
+  try {
+    if (DIFFICULTIES[diffId]) localStorage.setItem(DIFF_KEY, diffId);
+  } catch {
+    // ignore
+  }
+}
+
 export const LEVELS = [
   {
     id: 1,

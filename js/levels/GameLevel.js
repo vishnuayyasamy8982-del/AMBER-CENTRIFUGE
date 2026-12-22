@@ -4,7 +4,7 @@ import { CentrifugeCore } from "../entities/CentrifugeCore.js";
 import { CollectorRing } from "../entities/CollectorRing.js";
 import { ResinDrop } from "../entities/ResinDrop.js";
 import { generateOreBatch } from "../engine/OreGenerator.js";
-import { getHighScore, saveHighScore, unlockNextLevel, saveLevelStars } from "./LevelData.js";
+import { getHighScore, saveHighScore, unlockNextLevel, saveLevelStars, DIFFICULTIES, getSelectedDifficulty } from "./LevelData.js";
 
 /**
  * Playable level instance configured with progressive difficulty and
@@ -63,7 +63,8 @@ export class GameLevel extends BaseLevel {
 
   _checkLevelCompletion() {
     if (this.isLevelComplete || this.isGameOver) return;
-    const targetOres = Math.max(3, Math.ceil(this.totalOres * 0.6));
+    const ratio = this.difficulty?.targetRatio ?? 0.6;
+    const targetOres = Math.max(3, Math.ceil(this.totalOres * ratio));
     if (this.collectedCount >= targetOres) {
       this.isLevelComplete = true;
       const targetScore = this.config.targetScore ?? 500;
@@ -97,7 +98,7 @@ export class GameLevel extends BaseLevel {
   _spawnResinPattern() {
     const cx = this.core?.x ?? 640;
     const spread = (this.core?.radius ?? 160) * 0.85;
-    const speed = 110 + this.config.id * 28;
+    const speed = (110 + this.config.id * 28) * (this.difficulty?.resinSpeed ?? 1);
     const lvl = this.config.id;
     this.resinWave += 1;
 
@@ -133,6 +134,7 @@ export class GameLevel extends BaseLevel {
    */
   init(game) {
     super.init(game);
+    this.difficulty = DIFFICULTIES[getSelectedDifficulty()] ?? DIFFICULTIES.MEDIUM;
 
     this.environment = new AmberEnvironment(this.config, game.width, game.height);
     this.addEntity(this.environment);
@@ -147,7 +149,7 @@ export class GameLevel extends BaseLevel {
       radius,
       this.config.theme?.crystalColor ?? "#f59e0b"
     );
-    this.core.spinSpeed = this.config.spinSpeed;
+    this.core.spinSpeed = this.config.spinSpeed * this.difficulty.oreSpeed;
     this.addEntity(this.core);
 
     const collectorRadius = radius * 1.12;
@@ -209,7 +211,8 @@ export class GameLevel extends BaseLevel {
 
   _checkLevelCompletion() {
     if (this.isLevelComplete || this.isGameOver) return;
-    const targetOres = Math.max(3, Math.ceil(this.totalOres * 0.6));
+    const ratio = this.difficulty?.targetRatio ?? 0.6;
+    const targetOres = Math.max(3, Math.ceil(this.totalOres * ratio));
     if (this.collectedCount >= targetOres) {
       this.isLevelComplete = true;
       const targetScore = this.config.targetScore ?? 500;
@@ -243,7 +246,7 @@ export class GameLevel extends BaseLevel {
   _spawnResinPattern() {
     const cx = this.core?.x ?? 640;
     const spread = (this.core?.radius ?? 160) * 0.85;
-    const speed = 110 + this.config.id * 28;
+    const speed = (110 + this.config.id * 28) * (this.difficulty?.resinSpeed ?? 1);
     const lvl = this.config.id;
     this.resinWave += 1;
 
@@ -306,7 +309,8 @@ export class GameLevel extends BaseLevel {
     this.resinTimer -= dt;
     if (this.resinTimer <= 0) {
       this._spawnResinPattern();
-      this.resinTimer = Math.max(1.1, 3.2 - this.config.id * 0.4);
+      const baseRate = Math.max(1.1, 3.2 - this.config.id * 0.4);
+      this.resinTimer = baseRate * (this.difficulty?.resinRate ?? 1);
     }
 
     for (let i = this.resinDrops.length - 1; i >= 0; i--) {

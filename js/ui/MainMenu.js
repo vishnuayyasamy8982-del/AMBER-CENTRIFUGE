@@ -1,4 +1,4 @@
-import { LEVELS, isLevelUnlocked } from "../levels/LevelData.js";
+import { LEVELS, isLevelUnlocked, DIFFICULTIES, getSelectedDifficulty, setSelectedDifficulty } from "../levels/LevelData.js";
 import { SaveManager } from "../engine/SaveManager.js";
 import { ACHIEVEMENTS } from "../engine/AchievementManager.js";
 
@@ -59,6 +59,12 @@ export class MainMenu {
           this.confirmReset = false;
           this.screen = "SETTINGS";
           this._buildScreenButtons();
+        }),
+        this._makeButton("DIFFICULTY", cx - 140, y + 272, 280, 44, () => {
+          const order = Object.keys(DIFFICULTIES);
+          const cur = getSelectedDifficulty();
+          const next = order[(order.indexOf(cur) + 1) % order.length];
+          setSelectedDifficulty(next);
         })
       );
     } else if (this.screen === "LEVELS") {
@@ -329,8 +335,13 @@ export class MainMenu {
 
   _drawMainMenu(ctx) {
     this._drawTitle(ctx, "AMBER CENTRIFUGE", "UNIT G1288 — CONTAINMENT PROTOCOL");
+    const diff = getSelectedDifficulty();
     for (const btn of this.buttons) {
-      this._drawButton(ctx, btn);
+      if (btn.label === "DIFFICULTY") {
+        this._drawButton(ctx, btn, `DIFFICULTY: ${diff}`);
+      } else {
+        this._drawButton(ctx, btn);
+      }
     }
   }
 

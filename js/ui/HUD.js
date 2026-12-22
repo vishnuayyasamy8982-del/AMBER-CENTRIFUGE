@@ -89,8 +89,8 @@ export class HUD {
     ctx.textAlign = "center";
 
     const title = currentLevel?.config?.name ?? "AMBER CENTRIFUGE (G1288)";
-    const sub = currentLevel?.config?.difficulty
-      ? `DIFFICULTY: ${currentLevel.config.difficulty}`
+    const sub = currentLevel?.difficulty?.label
+      ? `DIFFICULTY: ${currentLevel.difficulty.label} (${currentLevel.config.difficulty})`
       : "CORE GAME ENGINE — READY";
 
     ctx.fillStyle = "#fef3c7";
