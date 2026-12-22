@@ -4,6 +4,7 @@ import { CentrifugeCore } from "../entities/CentrifugeCore.js";
 import { CollectorRing } from "../entities/CollectorRing.js";
 import { ResinDrop } from "../entities/ResinDrop.js";
 import { generateOreBatch } from "../engine/OreGenerator.js";
+import { getHighScore, saveHighScore } from "./LevelData.js";
 
 /**
  * Playable level instance configured with progressive difficulty and
@@ -27,6 +28,11 @@ export class GameLevel extends BaseLevel {
     this.health = 100;
     this.damageFlash = 0;
     this.isGameOver = false;
+    this.score = 0;
+    this.highScore = 0;
+    this.combo = 0;
+    this.comboMultiplier = 1;
+    this.scorePop = 0;
     this.separatedCount = 0;
     this.collectedCount = 0;
     this.totalOres = 0;
@@ -42,6 +48,11 @@ export class GameLevel extends BaseLevel {
     this.health = 100;
     this.damageFlash = 0;
     this.isGameOver = false;
+    this.score = 0;
+    this.highScore = getHighScore(this.config.id);
+    this.combo = 0;
+    this.comboMultiplier = 1;
+    this.scorePop = 0;
   }
 
   _takeDamage(amount) {
@@ -156,6 +167,11 @@ export class GameLevel extends BaseLevel {
     this.health = 100;
     this.damageFlash = 0;
     this.isGameOver = false;
+    this.score = 0;
+    this.highScore = getHighScore(this.config.id);
+    this.combo = 0;
+    this.comboMultiplier = 1;
+    this.scorePop = 0;
   }
 
   _takeDamage(amount) {
@@ -215,6 +231,9 @@ export class GameLevel extends BaseLevel {
     if (this.damageFlash > 0) {
       this.damageFlash = Math.max(0, this.damageFlash - dt * 3);
     }
+    if (this.scorePop > 0) {
+      this.scorePop = Math.max(0, this.scorePop - dt * 4);
+    }
     if (this.isGameOver) return;
 
     super.update(dt);
@@ -250,7 +269,9 @@ export class GameLevel extends BaseLevel {
           if (ore.contaminate()) {
             drop.active = false;
             this._takeDamage(15 + this.config.id * 3);
-            this.feedbackText = "RESIN CONTAMINATION!";
+            this.combo = 0;
+            this.comboMultiplier = 1;
+            this.feedbackText = "RESIN CONTAMINATION! COMBO RESET";
             this.feedbackTimer = 1.4;
           }
           break;
@@ -271,10 +292,18 @@ export class GameLevel extends BaseLevel {
         if (targetCollector?.accepts(ore.type)) {
           targetCollector.triggerCollect();
           this.collectedCount += 1;
-          this.feedbackText = `+1 ${ore.type.replace("_", " ")}`;
+          this.combo += 1;
+          this.comboMultiplier = 1 + Math.floor(this.combo / 2) * 0.5;
+          const pts = Math.round(100 * this.comboMultiplier);
+          this.score += pts;
+          this.scorePop = 1;
+          this.highScore = saveHighScore(this.config.id, this.score);
+          this.feedbackText = `+${pts} ${ore.type.replace("_", " ")} (x${this.comboMultiplier})`;
           this.feedbackTimer = 1.2;
         } else {
           targetCollector?.triggerReject();
+          this.combo = 0;
+          this.comboMultiplier = 1;
           this.feedbackText = `REJECTED: ${ore.type.replace("_", " ")}`;
           this.feedbackTimer = 1.2;
         }

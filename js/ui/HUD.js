@@ -113,6 +113,34 @@ export class HUD {
         ctx.font = "700 12px 'Segoe UI', system-ui, sans-serif";
         ctx.fillText("LOW HEALTH WARNING!", barX, barY + 28);
       }
+
+      // Score, Target, High Score, and Combo
+      const popScale = 1 + (currentLevel.scorePop ?? 0) * 0.15;
+      ctx.save();
+      ctx.translate(barX, barY + 52);
+      ctx.scale(popScale, popScale);
+      ctx.fillStyle = "#fef3c7";
+      ctx.font = "700 16px 'Segoe UI', system-ui, sans-serif";
+      ctx.fillText(
+        `SCORE: ${currentLevel.score ?? 0} / ${currentLevel.config?.targetScore ?? 500}`,
+        0,
+        0
+      );
+      ctx.restore();
+
+      ctx.fillStyle = "rgba(254, 243, 199, 0.7)";
+      ctx.font = "12px 'Segoe UI', system-ui, sans-serif";
+      ctx.fillText(`HIGH SCORE: ${currentLevel.highScore ?? 0}`, barX, barY + 72);
+
+      if ((currentLevel.combo ?? 0) > 0) {
+        ctx.fillStyle = "#fbbf24";
+        ctx.font = "700 13px 'Segoe UI', system-ui, sans-serif";
+        ctx.fillText(
+          `COMBO: ${currentLevel.combo} (x${currentLevel.comboMultiplier})`,
+          barX,
+          barY + 92
+        );
+      }
     }
 
     // Damage flash overlay

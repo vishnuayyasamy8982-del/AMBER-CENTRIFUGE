@@ -8,6 +8,7 @@ export const LEVELS = [
     name: "SECTOR 01: IGNITION",
     difficulty: "NOVICE",
     spinSpeed: 0.65,
+    targetScore: 500,
     unlocked: true,
     theme: {
       bgTop: "#140d07",
@@ -27,6 +28,7 @@ export const LEVELS = [
     name: "SECTOR 02: RESONANCE",
     difficulty: "STANDARD",
     spinSpeed: 1.05,
+    targetScore: 1000,
     unlocked: false,
     theme: {
       bgTop: "#1a1008",
@@ -46,6 +48,7 @@ export const LEVELS = [
     name: "SECTOR 03: TORQUE",
     difficulty: "ELEVATED",
     spinSpeed: 1.5,
+    targetScore: 1800,
     unlocked: false,
     theme: {
       bgTop: "#1f1108",
@@ -65,6 +68,7 @@ export const LEVELS = [
     name: "SECTOR 04: OVERDRIVE",
     difficulty: "HARD",
     spinSpeed: 2.05,
+    targetScore: 2800,
     unlocked: false,
     theme: {
       bgTop: "#241007",
@@ -84,6 +88,7 @@ export const LEVELS = [
     name: "SECTOR 05: SINGULARITY",
     difficulty: "EXTREME",
     spinSpeed: 2.75,
+    targetScore: 4000,
     unlocked: false,
     theme: {
       bgTop: "#2a1208",
@@ -113,4 +118,25 @@ export function getUnlockedLevelId() {
 
 export function isLevelUnlocked(levelId) {
   return levelId <= getUnlockedLevelId();
+}
+
+export function getHighScore(levelId) {
+  try {
+    return parseInt(localStorage.getItem(`amber_centrifuge_hs_${levelId}`) || "0", 10) || 0;
+  } catch {
+    return 0;
+  }
+}
+
+export function saveHighScore(levelId, score) {
+  try {
+    const prev = getHighScore(levelId);
+    if (score > prev) {
+      localStorage.setItem(`amber_centrifuge_hs_${levelId}`, String(score));
+      return score;
+    }
+    return prev;
+  } catch {
+    return score;
+  }
 }
