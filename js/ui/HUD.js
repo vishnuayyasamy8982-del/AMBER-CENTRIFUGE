@@ -68,6 +68,11 @@ export class HUD {
       );
       ctx.fillStyle = "#34d399";
       ctx.fillText(`COLLECTED: ${currentLevel.collectedCount ?? 0}`, 16, 84);
+
+      const dirLabel =
+        (currentLevel.targetDirection ?? 1) > 0 ? "FORWARD >>" : "<< REVERSE";
+      ctx.fillStyle = "#f59e0b";
+      ctx.fillText(`CONVEYOR: ${dirLabel}`, 16, 104);
     }
 
     if (currentLevel?.feedbackTimer > 0 && currentLevel.feedbackText) {

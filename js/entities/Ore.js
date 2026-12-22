@@ -56,7 +56,7 @@ export class Ore {
     this.centerY = cy;
   }
 
-  update(dt, maxOrbitRadius) {
+  update(dt, maxOrbitRadius, conveyorDir = 1) {
     if (this.state === "COLLECTED") return;
 
     if (this.state === "SEPARATING") {
@@ -74,8 +74,8 @@ export class Ore {
       this.spawnScale = Math.min(1, this.spawnScale + dt * 3.5);
     }
 
-    this.angle += this.angularVelocity * dt;
-    this.selfRotation += this.selfSpin * dt;
+    this.angle += this.angularVelocity * conveyorDir * dt;
+    this.selfRotation += this.selfSpin * conveyorDir * dt;
 
     // Subtle centrifugal drift outward proportional to density
     const targetOrbit = Math.min(

@@ -24,6 +24,9 @@ export class GameLevel extends BaseLevel {
     this.totalOres = 0;
     this.feedbackText = "";
     this.feedbackTimer = 0;
+    this.totalActivations = 0;
+    this.targetDirection = 1;
+    this.conveyorDirection = 1;
   }
 
   /**
@@ -85,6 +88,19 @@ export class GameLevel extends BaseLevel {
     this.totalOres = this.ores.length;
     this.separatedCount = 0;
     this.collectedCount = 0;
+    this.totalActivations = 0;
+    this.targetDirection = 1;
+    this.conveyorDirection = 1;
+  }
+
+  _recordDrumActivation() {
+    this.totalActivations += 1;
+    if (this.totalActivations % 3 === 0) {
+      this.targetDirection *= -1;
+      this.feedbackText =
+        this.targetDirection > 0 ? "CONVEYOR: FORWARD >>" : "CONVEYOR: << REVERSE";
+      this.feedbackTimer = 1.4;
+    }
   }
 
   update(dt) {
@@ -93,12 +109,16 @@ export class GameLevel extends BaseLevel {
       this.feedbackTimer = Math.max(0, this.feedbackTimer - dt);
     }
 
+    // Smoothly animate conveyor direction reversal
+    this.conveyorDirection +=
+      (this.targetDirection - this.conveyorDirection) * Math.min(1, dt * 5);
+
     const maxOrbit = (this.core?.radius ?? 160) * 0.9;
     const drumPositions = this.core?.getDrumPositions() ?? [];
 
     for (const ore of this.ores) {
       const prevState = ore.state;
-      ore.update(dt, maxOrbit);
+      ore.update(dt, maxOrbit, this.conveyorDirection);
 
       if (prevState === "SEPARATING" && ore.state === "COLLECTED") {
         const isLight = ore.density < 2.2;
@@ -164,19 +184,32 @@ export class GameLevel extends BaseLevel {
     const hitId = this.core?.onPointerDown(x, y);
     if (hitId) {
       this.game?.audio?.playClick();
+      this._recordDrumActivation();
     }
   }
 
   onKeyDown(key) {
     const k = key.toLowerCase();
     if (k === "a" || k === "1" || key === "arrowleft") {
-      if (this.core?.rotateDrum("A", 1)) this.game?.audio?.playClick();
+      if (this.core?.rotateDrum("A", 1)) {
+        this.game?.audio?.playClick();
+        this._recordDrumActivation();
+      }
     } else if (k === "q") {
-      if (this.core?.rotateDrum("A", -1)) this.game?.audio?.playClick();
+      if (this.core?.rotateDrum("A", -1)) {
+        this.game?.audio?.playClick();
+        this._recordDrumActivation();
+      }
     } else if (k === "d" || k === "2" || key === "arrowright") {
-      if (this.core?.rotateDrum("B", -1)) this.game?.audio?.playClick();
+      if (this.core?.rotateDrum("B", -1)) {
+        this.game?.audio?.playClick();
+        this._recordDrumActivation();
+      }
     } else if (k === "e") {
-      if (this.core?.rotateDrum("B", 1)) this.game?.audio?.playClick();
+      if (this.core?.rotateDrum("B", 1)) {
+        this.game?.audio?.playClick();
+        this._recordDrumActivation();
+      }
     }
   }
 
