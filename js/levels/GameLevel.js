@@ -4,7 +4,7 @@ import { CentrifugeCore } from "../entities/CentrifugeCore.js";
 import { CollectorRing } from "../entities/CollectorRing.js";
 import { ResinDrop } from "../entities/ResinDrop.js";
 import { generateOreBatch } from "../engine/OreGenerator.js";
-import { getHighScore, saveHighScore } from "./LevelData.js";
+import { getHighScore, saveHighScore, unlockNextLevel, saveLevelStars } from "./LevelData.js";
 
 /**
  * Playable level instance configured with progressive difficulty and
@@ -28,6 +28,8 @@ export class GameLevel extends BaseLevel {
     this.health = 100;
     this.damageFlash = 0;
     this.isGameOver = false;
+    this.isLevelComplete = false;
+    this.starsEarned = 0;
     this.score = 0;
     this.highScore = 0;
     this.combo = 0;
@@ -48,6 +50,8 @@ export class GameLevel extends BaseLevel {
     this.health = 100;
     this.damageFlash = 0;
     this.isGameOver = false;
+    this.isLevelComplete = false;
+    this.starsEarned = 0;
     this.score = 0;
     this.highScore = getHighScore(this.config.id);
     this.combo = 0;
@@ -55,8 +59,26 @@ export class GameLevel extends BaseLevel {
     this.scorePop = 0;
   }
 
+  _checkLevelCompletion() {
+    if (this.isLevelComplete || this.isGameOver) return;
+    const targetOres = Math.max(3, Math.ceil(this.totalOres * 0.6));
+    if (this.collectedCount >= targetOres) {
+      this.isLevelComplete = true;
+      const targetScore = this.config.targetScore ?? 500;
+      if (this.score >= targetScore && this.health >= 80) {
+        this.starsEarned = 3;
+      } else if (this.score >= targetScore * 0.6 || this.health >= 50) {
+        this.starsEarned = 2;
+      } else {
+        this.starsEarned = 1;
+      }
+      saveLevelStars(this.config.id, this.starsEarned);
+      unlockNextLevel(this.config.id);
+    }
+  }
+
   _takeDamage(amount) {
-    if (this.isGameOver) return;
+    if (this.isGameOver || this.isLevelComplete) return;
     this.health = Math.max(0, this.health - amount);
     this.damageFlash = 1;
     if (this.health <= 0) {
@@ -167,6 +189,8 @@ export class GameLevel extends BaseLevel {
     this.health = 100;
     this.damageFlash = 0;
     this.isGameOver = false;
+    this.isLevelComplete = false;
+    this.starsEarned = 0;
     this.score = 0;
     this.highScore = getHighScore(this.config.id);
     this.combo = 0;
@@ -174,8 +198,26 @@ export class GameLevel extends BaseLevel {
     this.scorePop = 0;
   }
 
+  _checkLevelCompletion() {
+    if (this.isLevelComplete || this.isGameOver) return;
+    const targetOres = Math.max(3, Math.ceil(this.totalOres * 0.6));
+    if (this.collectedCount >= targetOres) {
+      this.isLevelComplete = true;
+      const targetScore = this.config.targetScore ?? 500;
+      if (this.score >= targetScore && this.health >= 80) {
+        this.starsEarned = 3;
+      } else if (this.score >= targetScore * 0.6 || this.health >= 50) {
+        this.starsEarned = 2;
+      } else {
+        this.starsEarned = 1;
+      }
+      saveLevelStars(this.config.id, this.starsEarned);
+      unlockNextLevel(this.config.id);
+    }
+  }
+
   _takeDamage(amount) {
-    if (this.isGameOver) return;
+    if (this.isGameOver || this.isLevelComplete) return;
     this.health = Math.max(0, this.health - amount);
     this.damageFlash = 1;
     if (this.health <= 0) {
@@ -234,7 +276,7 @@ export class GameLevel extends BaseLevel {
     if (this.scorePop > 0) {
       this.scorePop = Math.max(0, this.scorePop - dt * 4);
     }
-    if (this.isGameOver) return;
+    if (this.isGameOver || this.isLevelComplete) return;
 
     super.update(dt);
     if (this.feedbackTimer > 0) {
@@ -300,6 +342,7 @@ export class GameLevel extends BaseLevel {
           this.highScore = saveHighScore(this.config.id, this.score);
           this.feedbackText = `+${pts} ${ore.type.replace("_", " ")} (x${this.comboMultiplier})`;
           this.feedbackTimer = 1.2;
+          this._checkLevelCompletion();
         } else {
           targetCollector?.triggerReject();
           this.combo = 0;

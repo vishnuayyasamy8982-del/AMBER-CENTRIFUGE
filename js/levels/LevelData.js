@@ -140,3 +140,36 @@ export function saveHighScore(levelId, score) {
     return score;
   }
 }
+
+export function unlockNextLevel(currentLevelId) {
+  try {
+    const currentUnlocked = getUnlockedLevelId();
+    const next = Math.min(LEVELS.length, currentLevelId + 1);
+    if (next > currentUnlocked) {
+      localStorage.setItem(STORAGE_KEY, String(next));
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function getLevelStars(levelId) {
+  try {
+    return parseInt(localStorage.getItem(`amber_centrifuge_stars_${levelId}`) || "0", 10) || 0;
+  } catch {
+    return 0;
+  }
+}
+
+export function saveLevelStars(levelId, stars) {
+  try {
+    const prev = getLevelStars(levelId);
+    if (stars > prev) {
+      localStorage.setItem(`amber_centrifuge_stars_${levelId}`, String(stars));
+      return stars;
+    }
+    return prev;
+  } catch {
+    return stars;
+  }
+}

@@ -5,9 +5,23 @@ export class HUD {
   constructor() {
     this.menuBtn = { x: 1140, y: 16, w: 120, h: 36 };
     this.retryBtn = { x: 540, y: 400, w: 200, h: 52 };
+    this.nextBtn = { x: 520, y: 420, w: 240, h: 52 };
   }
 
   onPointerDown(x, y, game) {
+    if (game.currentLevel?.isLevelComplete) {
+      const n = this.nextBtn;
+      if (x >= n.x && x <= n.x + n.w && y >= n.y && y <= n.y + n.h) {
+        game.audio?.playClick();
+        const nextId = game.currentLevel.config.id + 1;
+        if (nextId <= 5) {
+          game.startLevel(nextId);
+        } else {
+          game.openMainMenu();
+        }
+        return true;
+      }
+    }
     if (game.currentLevel?.isGameOver) {
       const r = this.retryBtn;
       if (x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h) {
@@ -176,6 +190,45 @@ export class HUD {
       ctx.font = "700 20px 'Segoe UI', system-ui, sans-serif";
       ctx.textBaseline = "middle";
       ctx.fillText("RETRY", r.x + r.w / 2, r.y + r.h / 2 + 1);
+    }
+
+    // Level Complete overlay
+    if (currentLevel?.isLevelComplete) {
+      ctx.fillStyle = "rgba(11, 9, 7, 0.85)";
+      ctx.fillRect(0, 0, width, height);
+
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#34d399";
+      ctx.font = "800 44px 'Segoe UI', system-ui, sans-serif";
+      ctx.fillText("SECTOR CLEARED", cx, 230);
+
+      const stars = currentLevel.starsEarned ?? 1;
+      ctx.fillStyle = "#fbbf24";
+      ctx.font = "700 32px 'Segoe UI', system-ui, sans-serif";
+      ctx.fillText("★".repeat(stars) + "☆".repeat(3 - stars), cx, 285);
+
+      ctx.fillStyle = "#fef3c7";
+      ctx.font = "600 18px 'Segoe UI', system-ui, sans-serif";
+      ctx.fillText(
+        `FINAL SCORE: ${currentLevel.score}   |   COLLECTED: ${currentLevel.collectedCount}`,
+        cx,
+        345
+      );
+
+      const n = this.nextBtn;
+      ctx.fillStyle = "rgba(52, 211, 153, 0.22)";
+      ctx.strokeStyle = "#34d399";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(n.x, n.y, n.w, n.h, 8);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#fef3c7";
+      ctx.font = "700 18px 'Segoe UI', system-ui, sans-serif";
+      ctx.textBaseline = "middle";
+      const nextLabel = currentLevel.config.id < 5 ? "NEXT LEVEL" : "MAIN MENU";
+      ctx.fillText(nextLabel, n.x + n.w / 2, n.y + n.h / 2 + 1);
     }
 
     if (currentLevel?.feedbackTimer > 0 && currentLevel.feedbackText) {
