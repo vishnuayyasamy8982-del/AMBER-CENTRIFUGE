@@ -51,6 +51,13 @@ export class Ore {
     this.angle += 0.25;
   }
 
+  contaminate() {
+    if (this.state !== "ORBIT") return false;
+    this.state = "CONTAMINATED";
+    this.color = "#451a03";
+    return true;
+  }
+
   setCenter(cx, cy) {
     this.centerX = cx;
     this.centerY = cy;
@@ -99,7 +106,7 @@ export class Ore {
     ctx.rotate(this.selfRotation);
 
     ctx.fillStyle = this.color;
-    ctx.strokeStyle = "#fef3c7";
+    ctx.strokeStyle = this.state === "CONTAMINATED" ? "#ef4444" : "#fef3c7";
     ctx.lineWidth = 1.5;
 
     ctx.beginPath();

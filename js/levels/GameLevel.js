@@ -2,6 +2,7 @@ import { BaseLevel } from "./BaseLevel.js";
 import { AmberEnvironment } from "../entities/AmberEnvironment.js";
 import { CentrifugeCore } from "../entities/CentrifugeCore.js";
 import { CollectorRing } from "../entities/CollectorRing.js";
+import { ResinDrop } from "../entities/ResinDrop.js";
 import { generateOreBatch } from "../engine/OreGenerator.js";
 
 /**
@@ -19,6 +20,9 @@ export class GameLevel extends BaseLevel {
     this.core = null;
     this.collectors = [];
     this.ores = [];
+    this.resinDrops = [];
+    this.resinTimer = 0;
+    this.resinWave = 0;
     this.separatedCount = 0;
     this.collectedCount = 0;
     this.totalOres = 0;
@@ -27,6 +31,43 @@ export class GameLevel extends BaseLevel {
     this.totalActivations = 0;
     this.targetDirection = 1;
     this.conveyorDirection = 1;
+    this.resinDrops = [];
+    this.resinTimer = 1.5;
+    this.resinWave = 0;
+  }
+
+  _spawnResinPattern() {
+    const cx = this.core?.x ?? 640;
+    const spread = (this.core?.radius ?? 160) * 0.85;
+    const speed = 110 + this.config.id * 28;
+    const lvl = this.config.id;
+    this.resinWave += 1;
+
+    if (lvl === 1) {
+      // Single centered/random drop
+      this.resinDrops.push(
+        new ResinDrop(cx + (Math.random() - 0.5) * spread, -20, speed, 8)
+      );
+    } else if (lvl === 2) {
+      // Alternating left/right drops
+      const side = this.resinWave % 2 === 0 ? -1 : 1;
+      this.resinDrops.push(new ResinDrop(cx + side * spread * 0.55, -20, speed, 9));
+    } else if (lvl === 3) {
+      // Dual burst
+      this.resinDrops.push(new ResinDrop(cx - spread * 0.5, -20, speed, 9));
+      this.resinDrops.push(new ResinDrop(cx + spread * 0.5, -20, speed, 9));
+    } else if (lvl === 4) {
+      // 3-drop sweep
+      for (let i = -1; i <= 1; i++) {
+        this.resinDrops.push(new ResinDrop(cx + i * spread * 0.45, -20 - Math.abs(i) * 30, speed, 10));
+      }
+    } else {
+      // Level 5: 4-drop resin storm
+      for (let i = 0; i < 4; i++) {
+        const offset = ((i / 3) - 0.5) * spread * 1.6;
+        this.resinDrops.push(new ResinDrop(cx + offset, -20 - i * 25, speed * 1.1, 10));
+      }
+    }
   }
 
   /**
@@ -91,6 +132,43 @@ export class GameLevel extends BaseLevel {
     this.totalActivations = 0;
     this.targetDirection = 1;
     this.conveyorDirection = 1;
+    this.resinDrops = [];
+    this.resinTimer = 1.5;
+    this.resinWave = 0;
+  }
+
+  _spawnResinPattern() {
+    const cx = this.core?.x ?? 640;
+    const spread = (this.core?.radius ?? 160) * 0.85;
+    const speed = 110 + this.config.id * 28;
+    const lvl = this.config.id;
+    this.resinWave += 1;
+
+    if (lvl === 1) {
+      // Single centered/random drop
+      this.resinDrops.push(
+        new ResinDrop(cx + (Math.random() - 0.5) * spread, -20, speed, 8)
+      );
+    } else if (lvl === 2) {
+      // Alternating left/right drops
+      const side = this.resinWave % 2 === 0 ? -1 : 1;
+      this.resinDrops.push(new ResinDrop(cx + side * spread * 0.55, -20, speed, 9));
+    } else if (lvl === 3) {
+      // Dual burst
+      this.resinDrops.push(new ResinDrop(cx - spread * 0.5, -20, speed, 9));
+      this.resinDrops.push(new ResinDrop(cx + spread * 0.5, -20, speed, 9));
+    } else if (lvl === 4) {
+      // 3-drop sweep
+      for (let i = -1; i <= 1; i++) {
+        this.resinDrops.push(new ResinDrop(cx + i * spread * 0.45, -20 - Math.abs(i) * 30, speed, 10));
+      }
+    } else {
+      // Level 5: 4-drop resin storm
+      for (let i = 0; i < 4; i++) {
+        const offset = ((i / 3) - 0.5) * spread * 1.6;
+        this.resinDrops.push(new ResinDrop(cx + offset, -20 - i * 25, speed * 1.1, 10));
+      }
+    }
   }
 
   _recordDrumActivation() {
@@ -112,6 +190,37 @@ export class GameLevel extends BaseLevel {
     // Smoothly animate conveyor direction reversal
     this.conveyorDirection +=
       (this.targetDirection - this.conveyorDirection) * Math.min(1, dt * 5);
+
+    // Resin hazard spawning & collision
+    this.resinTimer -= dt;
+    if (this.resinTimer <= 0) {
+      this._spawnResinPattern();
+      this.resinTimer = Math.max(1.1, 3.2 - this.config.id * 0.4);
+    }
+
+    for (let i = this.resinDrops.length - 1; i >= 0; i--) {
+      const drop = this.resinDrops[i];
+      drop.update(dt, this.game?.height ?? 720);
+      if (!drop.active) {
+        this.resinDrops.splice(i, 1);
+        continue;
+      }
+
+      for (const ore of this.ores) {
+        if (ore.state !== "ORBIT") continue;
+        const dx = ore.x - drop.x;
+        const dy = ore.y - drop.y;
+        const hitDist = ore.radius + drop.radius;
+        if (dx * dx + dy * dy <= hitDist * hitDist) {
+          if (ore.contaminate()) {
+            drop.active = false;
+            this.feedbackText = "RESIN CONTAMINATION!";
+            this.feedbackTimer = 1.4;
+          }
+          break;
+        }
+      }
+    }
 
     const maxOrbit = (this.core?.radius ?? 160) * 0.9;
     const drumPositions = this.core?.getDrumPositions() ?? [];
@@ -168,6 +277,9 @@ export class GameLevel extends BaseLevel {
     super.render(ctx);
     for (const ore of this.ores) {
       ore.render(ctx);
+    }
+    for (const drop of this.resinDrops) {
+      drop.render(ctx);
     }
   }
 
