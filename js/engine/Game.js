@@ -201,6 +201,7 @@ export class Game {
     this.isRunning = true;
     this.lastTimestamp = 0;
     window.addEventListener("resize", this._onResize);
+    window.addEventListener("orientationchange", this._onResize);
     window.addEventListener("keydown", this._onKeyDown);
     this.canvas.addEventListener("pointermove", this._onPointerMove);
     this.canvas.addEventListener("pointerdown", this._onPointerDown);
@@ -212,6 +213,7 @@ export class Game {
     if (!this.isRunning) return;
     this.isRunning = false;
     window.removeEventListener("resize", this._onResize);
+    window.removeEventListener("orientationchange", this._onResize);
     window.removeEventListener("keydown", this._onKeyDown);
     this.canvas.removeEventListener("pointermove", this._onPointerMove);
     this.canvas.removeEventListener("pointerdown", this._onPointerDown);
