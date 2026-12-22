@@ -1,6 +1,7 @@
 import { BaseLevel } from "./BaseLevel.js";
 import { AmberEnvironment } from "../entities/AmberEnvironment.js";
 import { CentrifugeCore } from "../entities/CentrifugeCore.js";
+import { CollectorRing } from "../entities/CollectorRing.js";
 import { generateOreBatch } from "../engine/OreGenerator.js";
 
 /**
@@ -16,9 +17,13 @@ export class GameLevel extends BaseLevel {
     this.config = levelConfig;
     this.environment = null;
     this.core = null;
+    this.collectors = [];
     this.ores = [];
     this.separatedCount = 0;
+    this.collectedCount = 0;
     this.totalOres = 0;
+    this.feedbackText = "";
+    this.feedbackTimer = 0;
   }
 
   /**
@@ -43,18 +48,74 @@ export class GameLevel extends BaseLevel {
     this.core.spinSpeed = this.config.spinSpeed;
     this.addEntity(this.core);
 
+    const collectorRadius = radius * 1.12;
+    this.collectors = [
+      new CollectorRing(
+        {
+          id: "LIGHT",
+          label: "LIGHT COLLECTOR",
+          acceptedTypes: ["PURE_AMBER", "QUARTZ"],
+          startAngle: Math.PI * 0.6,
+          endAngle: Math.PI * 1.4,
+          color: "#fbbf24",
+        },
+        cx,
+        cy,
+        collectorRadius
+      ),
+      new CollectorRing(
+        {
+          id: "HEAVY",
+          label: "HEAVY COLLECTOR",
+          acceptedTypes: ["PYRITE", "COPPER_SLAG", "OBSIDIAN"],
+          startAngle: -Math.PI * 0.4,
+          endAngle: Math.PI * 0.4,
+          color: "#ea580c",
+        },
+        cx,
+        cy,
+        collectorRadius
+      ),
+    ];
+    for (const c of this.collectors) {
+      this.addEntity(c);
+    }
+
     this.ores = generateOreBatch(this.config.id, cx, cy, radius * 0.9);
     this.totalOres = this.ores.length;
     this.separatedCount = 0;
+    this.collectedCount = 0;
   }
 
   update(dt) {
     super.update(dt);
+    if (this.feedbackTimer > 0) {
+      this.feedbackTimer = Math.max(0, this.feedbackTimer - dt);
+    }
+
     const maxOrbit = (this.core?.radius ?? 160) * 0.9;
     const drumPositions = this.core?.getDrumPositions() ?? [];
 
     for (const ore of this.ores) {
+      const prevState = ore.state;
       ore.update(dt, maxOrbit);
+
+      if (prevState === "SEPARATING" && ore.state === "COLLECTED") {
+        const isLight = ore.density < 2.2;
+        const targetCollector = isLight ? this.collectors[0] : this.collectors[1];
+        if (targetCollector?.accepts(ore.type)) {
+          targetCollector.triggerCollect();
+          this.collectedCount += 1;
+          this.feedbackText = `+1 ${ore.type.replace("_", " ")}`;
+          this.feedbackTimer = 1.2;
+        } else {
+          targetCollector?.triggerReject();
+          this.feedbackText = `REJECTED: ${ore.type.replace("_", " ")}`;
+          this.feedbackTimer = 1.2;
+        }
+        continue;
+      }
+
       if (ore.state !== "ORBIT") continue;
 
       for (const pos of drumPositions) {
@@ -67,9 +128,10 @@ export class GameLevel extends BaseLevel {
             (pos.drum.id === "A" && isLight) || (pos.drum.id === "B" && !isLight);
 
           if (matchesDrum) {
-            const angle = Math.atan2(ore.y - this.core.y, ore.x - this.core.x);
-            const tx = this.core.x + Math.cos(angle) * this.core.radius;
-            const ty = this.core.y + Math.sin(angle) * this.core.radius;
+            const targetCollector = isLight ? this.collectors[0] : this.collectors[1];
+            const midAngle = (targetCollector.startAngle + targetCollector.endAngle) / 2;
+            const tx = targetCollector.cx + Math.cos(midAngle) * targetCollector.radius;
+            const ty = targetCollector.cy + Math.sin(midAngle) * targetCollector.radius;
             ore.startSeparation(tx, ty);
             this.separatedCount += 1;
             this.game?.audio?.playClick();

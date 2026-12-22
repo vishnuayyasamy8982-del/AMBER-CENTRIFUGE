@@ -66,6 +66,15 @@ export class HUD {
         16,
         64
       );
+      ctx.fillStyle = "#34d399";
+      ctx.fillText(`COLLECTED: ${currentLevel.collectedCount ?? 0}`, 16, 84);
+    }
+
+    if (currentLevel?.feedbackTimer > 0 && currentLevel.feedbackText) {
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#fef3c7";
+      ctx.font = "700 16px 'Segoe UI', system-ui, sans-serif";
+      ctx.fillText(currentLevel.feedbackText, cx, 42);
     }
 
     // Top-right MENU button
