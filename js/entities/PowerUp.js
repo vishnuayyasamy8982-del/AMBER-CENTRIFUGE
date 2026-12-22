@@ -34,6 +34,17 @@ export class PowerUp {
     ctx.save();
     ctx.translate(this.x, this.y);
 
+    // Outer glow aura
+    const grad = ctx.createRadialGradient(0, 0, 2, 0, 0, r * 1.9);
+    grad.addColorStop(0, this.color);
+    grad.addColorStop(1, "rgba(0, 0, 0, 0)");
+    ctx.fillStyle = grad;
+    ctx.globalAlpha = 0.35;
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 1.9, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+
     ctx.fillStyle = "rgba(11, 9, 7, 0.85)";
     ctx.strokeStyle = this.color;
     ctx.lineWidth = 2.5;

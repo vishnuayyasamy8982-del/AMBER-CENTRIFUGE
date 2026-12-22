@@ -4,6 +4,7 @@ import { CentrifugeCore } from "../entities/CentrifugeCore.js";
 import { CollectorRing } from "../entities/CollectorRing.js";
 import { ResinDrop } from "../entities/ResinDrop.js";
 import { PowerUp, POWERUP_TYPES } from "../entities/PowerUp.js";
+import { ParticleSystem } from "../engine/ParticleSystem.js";
 import { generateOreBatch } from "../engine/OreGenerator.js";
 import { getHighScore, saveHighScore, unlockNextLevel, saveLevelStars, DIFFICULTIES, getSelectedDifficulty } from "./LevelData.js";
 
@@ -23,6 +24,7 @@ export class GameLevel extends BaseLevel {
     this.collectors = [];
     this.ores = [];
     this.powerUps = [];
+    this.particles = new ParticleSystem();
     this.activePowerUps = {}; // { SPEED: remainingSec, SHIELD: remainingSec, SLOW_MO: remainingSec }
     this.powerUpTimer = 5;
     this.resinDrops = [];
@@ -50,6 +52,7 @@ export class GameLevel extends BaseLevel {
     this.conveyorDirection = 1;
     this.resinDrops = [];
     this.powerUps = [];
+    this.particles = new ParticleSystem();
     this.activePowerUps = {};
     this.powerUpTimer = 5;
     this.resinTimer = 1.5;
@@ -201,6 +204,7 @@ export class GameLevel extends BaseLevel {
     this.conveyorDirection = 1;
     this.resinDrops = [];
     this.powerUps = [];
+    this.particles = new ParticleSystem();
     this.activePowerUps = {};
     this.powerUpTimer = 5;
     this.resinTimer = 1.5;
@@ -307,6 +311,7 @@ export class GameLevel extends BaseLevel {
     if (this.isGameOver || this.isLevelComplete || this.isPaused) return;
 
     super.update(dt);
+    this.particles.update(dt);
     if (this.feedbackTimer > 0) {
       this.feedbackTimer = Math.max(0, this.feedbackTimer - dt);
     }
@@ -390,6 +395,8 @@ export class GameLevel extends BaseLevel {
             this.feedbackTimer = 1.0;
           } else if (ore.contaminate()) {
             drop.active = false;
+            this.particles.emitBurst(ore.x, ore.y, "#ef4444", 16, 180);
+            this.game?.triggerShake(7, 0.22);
             this._takeDamage(15 + this.config.id * 3);
             this.game?.audio?.playResinHit();
             this.combo = 0;
@@ -414,6 +421,7 @@ export class GameLevel extends BaseLevel {
         const targetCollector = isLight ? this.collectors[0] : this.collectors[1];
         if (targetCollector?.accepts(ore.type)) {
           targetCollector.triggerCollect();
+          this.particles.emitBurst(ore.x, ore.y, ore.color, 14, 150);
           this.game?.audio?.playCollect();
           this.collectedCount += 1;
           this.combo += 1;
@@ -476,6 +484,7 @@ export class GameLevel extends BaseLevel {
     for (const drop of this.resinDrops) {
       drop.render(ctx);
     }
+    this.particles.render(ctx);
   }
 
   onPointerMove(x, y) {

@@ -44,6 +44,8 @@ export class Game {
     this.settings = null;
     this.achievements = null;
     this.quality = "HIGH";
+    this.shakeTime = 0;
+    this.shakeIntensity = 0;
 
     this._onResize = this.resize.bind(this);
     this._onFrame = this._loop.bind(this);
@@ -71,6 +73,11 @@ export class Game {
 
   setAchievements(achievements) {
     this.achievements = achievements;
+  }
+
+  triggerShake(intensity = 6, duration = 0.2) {
+    this.shakeIntensity = Math.max(this.shakeIntensity, intensity);
+    this.shakeTime = Math.max(this.shakeTime, duration);
   }
 
   toggleFullscreen() {
@@ -238,6 +245,10 @@ export class Game {
   update(dt) {
     this.elapsedTime += dt;
     this.achievements?.update(dt);
+    if (this.shakeTime > 0) {
+      this.shakeTime = Math.max(0, this.shakeTime - dt);
+      if (this.shakeTime === 0) this.shakeIntensity = 0;
+    }
 
     if (this.mode === "MENU" && this.menu) {
       this.menu.update(dt);
@@ -265,9 +276,17 @@ export class Game {
     ctx.fillStyle = "#120e0a";
     ctx.fillRect(0, 0, width, height);
 
+    ctx.save();
+    if (this.shakeTime > 0) {
+      const sx = (Math.random() - 0.5) * 2 * this.shakeIntensity;
+      const sy = (Math.random() - 0.5) * 2 * this.shakeIntensity;
+      ctx.translate(sx, sy);
+    }
+
     if (this.currentLevel) {
       this.currentLevel.render(ctx);
     }
+    ctx.restore();
 
     if (this.ui && typeof this.ui.render === "function") {
       this.ui.render(ctx, this);
