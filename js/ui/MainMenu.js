@@ -258,21 +258,50 @@ export class MainMenu {
   render(ctx) {
     this._drawAnimatedBackground(ctx);
 
-    if (this.screen === "MENU") {
+    if (this.screen === "LOADING") {
+      this._drawLoading(ctx);
+    } else if (this.screen === "MENU") {
       this._drawMainMenu(ctx);
     } else if (this.screen === "LEVELS") {
       this._drawLevelSelect(ctx);
     } else if (this.screen === "ACHIEVEMENTS") {
-      this.buttons = [
-        this._makeButton("BACK", 540, 580, 200, 48, () => {
-          this.screen = "MENU";
-          this._buildScreenButtons();
-        }),
-      ];
-    } else if (this.screen === "ACHIEVEMENTS") {
       this._drawAchievements(ctx);
+    } else if (this.screen === "CREDITS") {
+      this._drawCredits(ctx);
     } else if (this.screen === "SETTINGS") {
       this._drawSettings(ctx);
+    }
+  }
+
+  _drawLoading(ctx) {
+    this._drawTitle(ctx, "AMBER CENTRIFUGE", "INITIALIZING CONTAINMENT SYSTEMS...");
+    ctx.save();
+    ctx.fillStyle = "rgba(28, 25, 23, 0.85)";
+    ctx.fillRect(440, 360, 400, 16);
+    ctx.fillStyle = "#f59e0b";
+    ctx.fillRect(440, 360, 400 * this.loadingProgress, 16);
+    ctx.strokeStyle = "#fbbf24";
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(440, 360, 400, 16);
+    ctx.restore();
+  }
+
+  _drawCredits(ctx) {
+    this._drawTitle(ctx, "CREDITS", "AMBER CENTRIFUGE (G1288) — v1.0.0");
+    ctx.save();
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#fef3c7";
+    ctx.font = "600 18px 'Segoe UI', system-ui, sans-serif";
+    ctx.fillText("DESIGN & ENGINEERING: AMBER CENTRIFUGE TEAM", 640, 320);
+    ctx.fillStyle = "#fbbf24";
+    ctx.font = "500 15px 'Segoe UI', system-ui, sans-serif";
+    ctx.fillText("BUILT WITH HTML5 CANVAS, CSS3 & ES6 MODULES", 640, 360);
+    ctx.fillStyle = "rgba(254, 243, 199, 0.7)";
+    ctx.font = "14px 'Segoe UI', system-ui, sans-serif";
+    ctx.fillText("THANK YOU FOR PLAYING!", 640, 410);
+    ctx.restore();
+    for (const btn of this.buttons) {
+      this._drawButton(ctx, btn);
     }
   }
 
