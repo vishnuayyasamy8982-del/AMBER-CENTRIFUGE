@@ -22,8 +22,30 @@ export class CentrifugeCore {
     this.time = 0;
 
     this.drums = [
-      { id: "A", label: "DENSITY-A", hover: 0, pulse: 0, active: false, _isHovered: false },
-      { id: "B", label: "DENSITY-B", hover: 0, pulse: 0, active: false, _isHovered: false },
+      {
+        id: "A",
+        label: "DENSITY-A",
+        hover: 0,
+        pulse: 0,
+        active: false,
+        _isHovered: false,
+        angle: 0,
+        targetAngle: 0,
+        isRotating: false,
+        activations: 0,
+      },
+      {
+        id: "B",
+        label: "DENSITY-B",
+        hover: 0,
+        pulse: 0,
+        active: false,
+        _isHovered: false,
+        angle: 0,
+        targetAngle: 0,
+        isRotating: false,
+        activations: 0,
+      },
     ];
     this.ripples = [];
   }
@@ -32,12 +54,22 @@ export class CentrifugeCore {
     return this.drums.some((d) => d._isHovered);
   }
 
-  activateDrum(id) {
+  /**
+   * Rotate a density drum by 90 degrees in the given direction (1 = CW, -1 = CCW).
+   * Prevents conflicting inputs while the drum is mid-rotation.
+   */
+  rotateDrum(id, direction = 1) {
     const positions = this.getDrumPositions();
     const match = positions.find((p) => p.drum.id === id);
-    if (!match) return false;
+    if (!match || match.drum.isRotating) return false;
+
+    const dir = direction >= 0 ? 1 : -1;
+    match.drum.targetAngle += dir * (Math.PI / 2);
+    match.drum.isRotating = true;
     match.drum.active = !match.drum.active;
     match.drum.pulse = 1;
+    match.drum.activations += 1;
+
     this.ripples.push({
       x: match.x,
       y: match.y,
@@ -47,6 +79,10 @@ export class CentrifugeCore {
       color: this.accentColor,
     });
     return true;
+  }
+
+  activateDrum(id, direction = 1) {
+    return this.rotateDrum(id, direction);
   }
 
   setBounds(x, y, radius) {
@@ -108,6 +144,16 @@ export class CentrifugeCore {
       const targetHover = d._isHovered ? 1 : 0;
       d.hover += (targetHover - d.hover) * Math.min(1, dt * 12);
       d.pulse = Math.max(0, d.pulse - dt * 2.5);
+
+      if (d.isRotating) {
+        const diff = d.targetAngle - d.angle;
+        if (Math.abs(diff) < 0.01) {
+          d.angle = d.targetAngle;
+          d.isRotating = false;
+        } else {
+          d.angle += diff * Math.min(1, dt * 14);
+        }
+      }
     }
 
     for (let i = this.ripples.length - 1; i >= 0; i--) {
@@ -241,10 +287,10 @@ export class CentrifugeCore {
     ctx.fill();
     ctx.stroke();
 
-    // Inner rotating turbine blades
+    // Inner rotating turbine blades (driven by drum's own rotation + idle spin)
     ctx.save();
-    ctx.rotate(this.drumSpin);
-    ctx.strokeStyle = "rgba(254, 243, 199, 0.7)";
+    ctx.rotate(this.drumSpin + drum.angle);
+    ctx.strokeStyle = "rgba(254, 243, 199, 0.75)";
     ctx.lineWidth = 2;
     for (let i = 0; i < 3; i++) {
       const a = (i * Math.PI * 2) / 3;

@@ -59,9 +59,13 @@ export class GameLevel extends BaseLevel {
   onKeyDown(key) {
     const k = key.toLowerCase();
     if (k === "a" || k === "1" || key === "arrowleft") {
-      if (this.core?.activateDrum("A")) this.game?.audio?.playClick();
+      if (this.core?.rotateDrum("A", 1)) this.game?.audio?.playClick();
+    } else if (k === "q") {
+      if (this.core?.rotateDrum("A", -1)) this.game?.audio?.playClick();
     } else if (k === "d" || k === "2" || key === "arrowright") {
-      if (this.core?.activateDrum("B")) this.game?.audio?.playClick();
+      if (this.core?.rotateDrum("B", -1)) this.game?.audio?.playClick();
+    } else if (k === "e") {
+      if (this.core?.rotateDrum("B", 1)) this.game?.audio?.playClick();
     }
   }
 

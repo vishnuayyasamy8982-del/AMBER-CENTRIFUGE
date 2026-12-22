@@ -50,6 +50,15 @@ export class HUD {
     ctx.font = "12px 'Segoe UI', system-ui, sans-serif";
     ctx.fillText(`FPS: ${fps}`, 16, 24);
 
+    const drums = currentLevel?.core?.drums;
+    if (drums) {
+      ctx.fillText(
+        `DRUM A: ${drums[0].activations}   |   DRUM B: ${drums[1].activations}`,
+        16,
+        44
+      );
+    }
+
     // Top-right MENU button
     const b = this.menuBtn;
     ctx.fillStyle = "rgba(245, 158, 11, 0.16)";
@@ -69,7 +78,7 @@ export class HUD {
     // Bottom control hint
     ctx.fillStyle = "rgba(254, 243, 199, 0.5)";
     ctx.font = "12px 'Segoe UI', system-ui, sans-serif";
-    ctx.fillText("[A / 1] DRUM A   •   [D / 2] DRUM B   •   [CLICK] TOGGLE   •   [ESC] MENU", width / 2, height - 20);
+    ctx.fillText("[A/Q] DRUM A (CW/CCW)  •  [D/E] DRUM B (CCW/CW)  •  [CLICK] ROTATE  •  [ESC] MENU", width / 2, height - 20);
 
     ctx.restore();
   }
