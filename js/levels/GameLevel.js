@@ -1,8 +1,10 @@
 import { BaseLevel } from "./BaseLevel.js";
+import { AmberEnvironment } from "../entities/AmberEnvironment.js";
 import { CentrifugeCore } from "../entities/CentrifugeCore.js";
 
 /**
- * Playable level instance configured with progressive difficulty parameters.
+ * Playable level instance configured with progressive difficulty and
+ * a unique underground amber cavern environment.
  */
 export class GameLevel extends BaseLevel {
   /**
@@ -11,6 +13,7 @@ export class GameLevel extends BaseLevel {
   constructor(levelConfig) {
     super();
     this.config = levelConfig;
+    this.environment = null;
     this.core = null;
   }
 
@@ -19,6 +22,10 @@ export class GameLevel extends BaseLevel {
    */
   init(game) {
     super.init(game);
+
+    this.environment = new AmberEnvironment(this.config, game.width, game.height);
+    this.addEntity(this.environment);
+
     const cx = game.width / 2;
     const cy = game.height / 2;
     const radius = Math.min(game.width, game.height) * 0.24;

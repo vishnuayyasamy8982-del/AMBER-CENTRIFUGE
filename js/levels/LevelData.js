@@ -1,6 +1,6 @@
 /**
  * Progressive level definitions for AMBER CENTRIFUGE (G1288).
- * Minimum 5 playable levels with increasing difficulty.
+ * Minimum 5 playable levels with increasing difficulty and distinct cavern themes.
  */
 export const LEVELS = [
   {
@@ -9,6 +9,18 @@ export const LEVELS = [
     difficulty: "NOVICE",
     spinSpeed: 0.65,
     unlocked: true,
+    theme: {
+      bgTop: "#140d07",
+      bgBottom: "#090604",
+      rockFar: "#1e140c",
+      rockMid: "#291a0e",
+      rockNear: "#120b06",
+      crystalColor: "#f59e0b",
+      glowColor: "rgba(245, 158, 11, 0.22)",
+      crystalCount: 8,
+      pillarCount: 4,
+      particleCount: 28,
+    },
   },
   {
     id: 2,
@@ -16,6 +28,18 @@ export const LEVELS = [
     difficulty: "STANDARD",
     spinSpeed: 1.05,
     unlocked: false,
+    theme: {
+      bgTop: "#1a1008",
+      bgBottom: "#0a0704",
+      rockFar: "#26180d",
+      rockMid: "#362111",
+      rockNear: "#160d06",
+      crystalColor: "#fbbf24",
+      glowColor: "rgba(251, 191, 36, 0.26)",
+      crystalCount: 12,
+      pillarCount: 6,
+      particleCount: 40,
+    },
   },
   {
     id: 3,
@@ -23,6 +47,18 @@ export const LEVELS = [
     difficulty: "ELEVATED",
     spinSpeed: 1.5,
     unlocked: false,
+    theme: {
+      bgTop: "#1f1108",
+      bgBottom: "#0c0603",
+      rockFar: "#2e190c",
+      rockMid: "#42220f",
+      rockNear: "#1a0c05",
+      crystalColor: "#fb923c",
+      glowColor: "rgba(251, 146, 60, 0.3)",
+      crystalCount: 16,
+      pillarCount: 8,
+      particleCount: 55,
+    },
   },
   {
     id: 4,
@@ -30,6 +66,18 @@ export const LEVELS = [
     difficulty: "HARD",
     spinSpeed: 2.05,
     unlocked: false,
+    theme: {
+      bgTop: "#241007",
+      bgBottom: "#0d0503",
+      rockFar: "#36180b",
+      rockMid: "#4d210e",
+      rockNear: "#1c0a04",
+      crystalColor: "#f97316",
+      glowColor: "rgba(249, 115, 22, 0.34)",
+      crystalCount: 20,
+      pillarCount: 10,
+      particleCount: 70,
+    },
   },
   {
     id: 5,
@@ -37,6 +85,18 @@ export const LEVELS = [
     difficulty: "EXTREME",
     spinSpeed: 2.75,
     unlocked: false,
+    theme: {
+      bgTop: "#2a1208",
+      bgBottom: "#0e0502",
+      rockFar: "#3d1a0c",
+      rockMid: "#572410",
+      rockNear: "#210b04",
+      crystalColor: "#fde047",
+      glowColor: "rgba(253, 224, 71, 0.38)",
+      crystalCount: 24,
+      pillarCount: 12,
+      particleCount: 90,
+    },
   },
 ];
 
