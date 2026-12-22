@@ -12,7 +12,8 @@ export class MainMenu {
   constructor(game) {
     this.game = game;
     this.saveManager = new SaveManager();
-    this.screen = "MENU"; // "MENU" | "LEVELS" | "SETTINGS"
+    this.screen = "LOADING"; // "LOADING" | "MENU" | "LEVELS" | "ACHIEVEMENTS" | "SETTINGS" | "CREDITS"
+    this.loadingProgress = 0;
     this.confirmReset = false;
     this.time = 0;
     this.pointer = { x: -1, y: -1 };
@@ -65,8 +66,19 @@ export class MainMenu {
           const cur = getSelectedDifficulty();
           const next = order[(order.indexOf(cur) + 1) % order.length];
           setSelectedDifficulty(next);
+        }),
+        this._makeButton("CREDITS", cx - 140, y + 328, 280, 40, () => {
+          this.screen = "CREDITS";
+          this._buildScreenButtons();
         })
       );
+    } else if (this.screen === "CREDITS") {
+      this.buttons = [
+        this._makeButton("BACK", 540, 560, 200, 48, () => {
+          this.screen = "MENU";
+          this._buildScreenButtons();
+        }),
+      ];
     } else if (this.screen === "LEVELS") {
       const startX = 140;
       const startY = 230;
@@ -219,6 +231,14 @@ export class MainMenu {
 
   update(dt) {
     this.time += dt;
+
+    if (this.screen === "LOADING") {
+      this.loadingProgress = Math.min(1, this.loadingProgress + dt * 1.4);
+      if (this.loadingProgress >= 1) {
+        this.screen = "MENU";
+        this._buildScreenButtons();
+      }
+    }
 
     for (const p of this.particles) {
       p.y -= p.vy * dt;
