@@ -1,4 +1,5 @@
 import { LEVELS, isLevelUnlocked } from "../levels/LevelData.js";
+import { SaveManager } from "../engine/SaveManager.js";
 
 /**
  * Interactive Main Menu, Level Selection, and Settings UI.
@@ -9,7 +10,9 @@ export class MainMenu {
    */
   constructor(game) {
     this.game = game;
+    this.saveManager = new SaveManager();
     this.screen = "MENU"; // "MENU" | "LEVELS" | "SETTINGS"
+    this.confirmReset = false;
     this.time = 0;
     this.pointer = { x: -1, y: -1 };
 
@@ -28,19 +31,31 @@ export class MainMenu {
   _buildScreenButtons() {
     if (this.screen === "MENU") {
       const cx = 640;
-      this.buttons = [
-        this._makeButton("PLAY", cx - 140, 340, 280, 56, () => {
+      const hasProg = this.saveManager.hasProgress();
+      this.buttons = [];
+      let y = hasProg ? 300 : 340;
+      if (hasProg) {
+        this.buttons.push(
+          this._makeButton("CONTINUE", cx - 140, y, 280, 52, () => {
+            this.game.startLevel(this.saveManager.getContinueLevel());
+          })
+        );
+        y += 68;
+      }
+      this.buttons.push(
+        this._makeButton("PLAY", cx - 140, y, 280, 52, () => {
           this.game.startLevel(1);
         }),
-        this._makeButton("LEVELS", cx - 140, 416, 280, 56, () => {
+        this._makeButton("LEVELS", cx - 140, y + 68, 280, 52, () => {
           this.screen = "LEVELS";
           this._buildScreenButtons();
         }),
-        this._makeButton("SETTINGS", cx - 140, 492, 280, 56, () => {
+        this._makeButton("SETTINGS", cx - 140, y + 136, 280, 52, () => {
+          this.confirmReset = false;
           this.screen = "SETTINGS";
           this._buildScreenButtons();
-        }),
-      ];
+        })
+      );
     } else if (this.screen === "LEVELS") {
       const startX = 140;
       const startY = 230;
@@ -138,7 +153,18 @@ export class MainMenu {
             this.game.settings.applyToGame(this.game);
           }
         }),
-        this._makeButton("BACK", 540, 560, 200, 48, () => {
+        this._makeButton("RESET_PROGRESS", rx, 500, 300, 42, () => {
+          if (!this.confirmReset) {
+            this.confirmReset = true;
+          } else {
+            this.saveManager.resetAll();
+            this.confirmReset = false;
+            this.screen = "MENU";
+            this._buildScreenButtons();
+          }
+        }),
+        this._makeButton("BACK", 540, 570, 200, 48, () => {
+          this.confirmReset = false;
           this.screen = "MENU";
           this._buildScreenButtons();
         }),
@@ -354,6 +380,12 @@ export class MainMenu {
         this._drawButton(ctx, btn, `FULLSCREEN: ${isFs ? "ON" : "OFF"}`);
       } else if (btn.label === "QUALITY") {
         this._drawButton(ctx, btn, `QUALITY: ${quality}`);
+      } else if (btn.label === "RESET_PROGRESS") {
+        this._drawButton(
+          ctx,
+          btn,
+          this.confirmReset ? "CONFIRM RESET?" : "RESET PROGRESS"
+        );
       } else if (btn.label === "VOL_DOWN" || btn.label === "SFX_DOWN") {
         this._drawButton(ctx, btn, "-");
       } else if (btn.label === "VOL_UP" || btn.label === "SFX_UP") {
