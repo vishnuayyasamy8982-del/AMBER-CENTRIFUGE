@@ -41,6 +41,8 @@ export class Game {
     this.ui = null;
     this.menu = null;
     this.audio = null;
+    this.settings = null;
+    this.quality = "HIGH";
 
     this._onResize = this.resize.bind(this);
     this._onFrame = this._loop.bind(this);
@@ -59,6 +61,19 @@ export class Game {
 
   setAudio(audio) {
     this.audio = audio;
+  }
+
+  setSettings(settings) {
+    this.settings = settings;
+    this.settings.applyToGame(this);
+  }
+
+  toggleFullscreen() {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen?.().catch(() => {});
+    } else {
+      document.exitFullscreen?.().catch(() => {});
+    }
   }
 
   openMainMenu() {
@@ -151,7 +166,8 @@ export class Game {
 
     this.displayWidth = Math.floor(targetW);
     this.displayHeight = Math.floor(targetH);
-    this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const maxDpr = this.quality === "LOW" ? 1 : this.quality === "MEDIUM" ? 1.5 : 2;
+    this.dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
 
     this.canvas.style.width = `${this.displayWidth}px`;
     this.canvas.style.height = `${this.displayHeight}px`;

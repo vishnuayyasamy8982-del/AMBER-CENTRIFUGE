@@ -72,35 +72,73 @@ export class MainMenu {
         })
       );
     } else if (this.screen === "SETTINGS") {
-      const cx = 640;
+      const lx = 220;
+      const rx = 740;
       this.buttons = [
-        this._makeButton("MUSIC_TOGGLE", cx - 150, 260, 300, 48, () => {
-          this.game.audio?.toggleMute();
+        this._makeButton("MUSIC_TOGGLE", lx, 240, 280, 44, () => {
+          const muted = this.game.audio?.toggleMute();
+          if (this.game.settings) {
+            this.game.settings.data.musicEnabled = !muted;
+            this.game.settings.save();
+          }
         }),
-        this._makeButton("VOL_DOWN", cx - 150, 324, 70, 44, () => {
+        this._makeButton("VOL_DOWN", lx, 298, 64, 40, () => {
           if (this.game.audio) {
             this.game.audio.setMusicVolume(this.game.audio.musicVolume - 0.1);
+            if (this.game.settings) {
+              this.game.settings.data.musicVolume = this.game.audio.musicVolume;
+              this.game.settings.save();
+            }
           }
         }),
-        this._makeButton("VOL_UP", cx + 80, 324, 70, 44, () => {
+        this._makeButton("VOL_UP", lx + 216, 298, 64, 40, () => {
           if (this.game.audio) {
             this.game.audio.setMusicVolume(this.game.audio.musicVolume + 0.1);
+            if (this.game.settings) {
+              this.game.settings.data.musicVolume = this.game.audio.musicVolume;
+              this.game.settings.save();
+            }
           }
         }),
-        this._makeButton("SFX_TOGGLE", cx - 150, 390, 300, 48, () => {
-          this.game.audio?.toggleSfxMute();
+        this._makeButton("SFX_TOGGLE", lx, 356, 280, 44, () => {
+          const muted = this.game.audio?.toggleSfxMute();
+          if (this.game.settings) {
+            this.game.settings.data.sfxEnabled = !muted;
+            this.game.settings.save();
+          }
         }),
-        this._makeButton("SFX_DOWN", cx - 150, 454, 70, 44, () => {
+        this._makeButton("SFX_DOWN", lx, 414, 64, 40, () => {
           if (this.game.audio) {
             this.game.audio.setSfxVolume(this.game.audio.sfxVolume - 0.1);
+            if (this.game.settings) {
+              this.game.settings.data.sfxVolume = this.game.audio.sfxVolume;
+              this.game.settings.save();
+            }
           }
         }),
-        this._makeButton("SFX_UP", cx + 80, 454, 70, 44, () => {
+        this._makeButton("SFX_UP", lx + 216, 414, 64, 40, () => {
           if (this.game.audio) {
             this.game.audio.setSfxVolume(this.game.audio.sfxVolume + 0.1);
+            if (this.game.settings) {
+              this.game.settings.data.sfxVolume = this.game.audio.sfxVolume;
+              this.game.settings.save();
+            }
           }
         }),
-        this._makeButton("BACK", cx - 100, 530, 200, 48, () => {
+        this._makeButton("FULLSCREEN", rx, 240, 300, 44, () => {
+          this.game.toggleFullscreen();
+        }),
+        this._makeButton("QUALITY", rx, 300, 300, 44, () => {
+          const order = ["LOW", "MEDIUM", "HIGH"];
+          const cur = this.game.quality || "HIGH";
+          const next = order[(order.indexOf(cur) + 1) % order.length];
+          if (this.game.settings) {
+            this.game.settings.data.quality = next;
+            this.game.settings.save();
+            this.game.settings.applyToGame(this.game);
+          }
+        }),
+        this._makeButton("BACK", 540, 560, 200, 48, () => {
           this.screen = "MENU";
           this._buildScreenButtons();
         }),
@@ -298,18 +336,24 @@ export class MainMenu {
   }
 
   _drawSettings(ctx) {
-    this._drawTitle(ctx, "SETTINGS", "AUDIO & SYSTEM CONFIGURATION");
+    this._drawTitle(ctx, "SETTINGS", "AUDIO, DISPLAY & CONTROLS");
 
     const muted = this.game.audio?.isMuted ?? false;
     const sfxMuted = this.game.audio?.isSfxMuted ?? false;
     const musicPct = Math.round((this.game.audio?.musicVolume ?? 0.4) * 100);
     const sfxPct = Math.round((this.game.audio?.sfxVolume ?? 0.6) * 100);
+    const isFs = Boolean(document.fullscreenElement);
+    const quality = this.game.quality ?? "HIGH";
 
     for (const btn of this.buttons) {
       if (btn.label === "MUSIC_TOGGLE") {
         this._drawButton(ctx, btn, `MUSIC: ${muted ? "OFF" : "ON"}`);
       } else if (btn.label === "SFX_TOGGLE") {
         this._drawButton(ctx, btn, `SOUND FX: ${sfxMuted ? "OFF" : "ON"}`);
+      } else if (btn.label === "FULLSCREEN") {
+        this._drawButton(ctx, btn, `FULLSCREEN: ${isFs ? "ON" : "OFF"}`);
+      } else if (btn.label === "QUALITY") {
+        this._drawButton(ctx, btn, `QUALITY: ${quality}`);
       } else if (btn.label === "VOL_DOWN" || btn.label === "SFX_DOWN") {
         this._drawButton(ctx, btn, "-");
       } else if (btn.label === "VOL_UP" || btn.label === "SFX_UP") {
@@ -322,9 +366,21 @@ export class MainMenu {
     ctx.save();
     ctx.textAlign = "center";
     ctx.fillStyle = "#fef3c7";
-    ctx.font = "600 16px 'Segoe UI', system-ui, sans-serif";
-    ctx.fillText(`MUSIC VOL: ${musicPct}%`, 640, 352);
-    ctx.fillText(`SFX VOL: ${sfxPct}%`, 640, 482);
+    ctx.font = "600 15px 'Segoe UI', system-ui, sans-serif";
+    ctx.fillText(`MUSIC VOL: ${musicPct}%`, 360, 323);
+    ctx.fillText(`SFX VOL: ${sfxPct}%`, 360, 439);
+
+    // Keyboard control instructions
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#fbbf24";
+    ctx.font = "700 15px 'Segoe UI', system-ui, sans-serif";
+    ctx.fillText("CONTROLS:", 740, 382);
+    ctx.fillStyle = "rgba(254, 243, 199, 0.85)";
+    ctx.font = "14px 'Segoe UI', system-ui, sans-serif";
+    ctx.fillText("• [A / Q] or [1]: Rotate Drum A (CW / CCW)", 740, 408);
+    ctx.fillText("• [D / E] or [2]: Rotate Drum B (CCW / CW)", 740, 432);
+    ctx.fillText("• [Click]: Rotate Drum / Select UI", 740, 456);
+    ctx.fillText("• [ESC]: Pause / Resume   • [R]: Retry", 740, 480);
     ctx.restore();
   }
 }
