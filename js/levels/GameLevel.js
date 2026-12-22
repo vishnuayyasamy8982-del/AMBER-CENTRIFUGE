@@ -324,6 +324,7 @@ export class GameLevel extends BaseLevel {
           if (ore.contaminate()) {
             drop.active = false;
             this._takeDamage(15 + this.config.id * 3);
+            this.game?.audio?.playResinHit();
             this.combo = 0;
             this.comboMultiplier = 1;
             this.feedbackText = "RESIN CONTAMINATION! COMBO RESET";
@@ -346,6 +347,7 @@ export class GameLevel extends BaseLevel {
         const targetCollector = isLight ? this.collectors[0] : this.collectors[1];
         if (targetCollector?.accepts(ore.type)) {
           targetCollector.triggerCollect();
+          this.game?.audio?.playCollect();
           this.collectedCount += 1;
           this.combo += 1;
           this.comboMultiplier = 1 + Math.floor(this.combo / 2) * 0.5;
@@ -387,6 +389,7 @@ export class GameLevel extends BaseLevel {
             this.game?.audio?.playClick();
           } else {
             ore.deflect();
+            this.game?.audio?.playDeflect();
           }
           break;
         }
@@ -418,7 +421,7 @@ export class GameLevel extends BaseLevel {
     if (this.isPaused || this.isGameOver || this.isLevelComplete) return;
     const hitId = this.core?.onPointerDown(x, y);
     if (hitId) {
-      this.game?.audio?.playClick();
+      this.game?.audio?.playDrumRotate();
       this._recordDrumActivation();
     }
   }
@@ -434,22 +437,22 @@ export class GameLevel extends BaseLevel {
     }
     if (k === "a" || k === "1" || key === "arrowleft") {
       if (this.core?.rotateDrum("A", 1)) {
-        this.game?.audio?.playClick();
+        this.game?.audio?.playDrumRotate();
         this._recordDrumActivation();
       }
     } else if (k === "q") {
       if (this.core?.rotateDrum("A", -1)) {
-        this.game?.audio?.playClick();
+        this.game?.audio?.playDrumRotate();
         this._recordDrumActivation();
       }
     } else if (k === "d" || k === "2" || key === "arrowright") {
       if (this.core?.rotateDrum("B", -1)) {
-        this.game?.audio?.playClick();
+        this.game?.audio?.playDrumRotate();
         this._recordDrumActivation();
       }
     } else if (k === "e") {
       if (this.core?.rotateDrum("B", 1)) {
-        this.game?.audio?.playClick();
+        this.game?.audio?.playDrumRotate();
         this._recordDrumActivation();
       }
     }

@@ -63,12 +63,14 @@ export class Game {
 
   openMainMenu() {
     this.mode = "MENU";
+    this.audio?.setMusicMode("MENU");
   }
 
   startLevel(levelId) {
     const config = LEVELS.find((l) => l.id === levelId) ?? LEVELS[0];
     this.loadLevel(new GameLevel(config));
     this.mode = "PLAYING";
+    this.audio?.setMusicMode("PLAYING");
   }
 
   /**
