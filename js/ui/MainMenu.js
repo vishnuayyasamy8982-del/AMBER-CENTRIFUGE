@@ -1,5 +1,6 @@
 import { LEVELS, isLevelUnlocked } from "../levels/LevelData.js";
 import { SaveManager } from "../engine/SaveManager.js";
+import { ACHIEVEMENTS } from "../engine/AchievementManager.js";
 
 /**
  * Interactive Main Menu, Level Selection, and Settings UI.
@@ -50,7 +51,11 @@ export class MainMenu {
           this.screen = "LEVELS";
           this._buildScreenButtons();
         }),
-        this._makeButton("SETTINGS", cx - 140, y + 136, 280, 52, () => {
+        this._makeButton("ACHIEVEMENTS", cx - 140, y + 136, 280, 52, () => {
+          this.screen = "ACHIEVEMENTS";
+          this._buildScreenButtons();
+        }),
+        this._makeButton("SETTINGS", cx - 140, y + 204, 280, 52, () => {
           this.confirmReset = false;
           this.screen = "SETTINGS";
           this._buildScreenButtons();
@@ -86,6 +91,15 @@ export class MainMenu {
           this._buildScreenButtons();
         })
       );
+    } else if (this.screen === "ACHIEVEMENTS") {
+      this.buttons = [
+        this._makeButton("BACK", 540, 580, 200, 48, () => {
+          this.screen = "MENU";
+          this._buildScreenButtons();
+        }),
+      ];
+    } else if (this.screen === "ACHIEVEMENTS") {
+      this._drawAchievements(ctx);
     } else if (this.screen === "SETTINGS") {
       const lx = 220;
       const rx = 740;
@@ -222,6 +236,15 @@ export class MainMenu {
       this._drawMainMenu(ctx);
     } else if (this.screen === "LEVELS") {
       this._drawLevelSelect(ctx);
+    } else if (this.screen === "ACHIEVEMENTS") {
+      this.buttons = [
+        this._makeButton("BACK", 540, 580, 200, 48, () => {
+          this.screen = "MENU";
+          this._buildScreenButtons();
+        }),
+      ];
+    } else if (this.screen === "ACHIEVEMENTS") {
+      this._drawAchievements(ctx);
     } else if (this.screen === "SETTINGS") {
       this._drawSettings(ctx);
     }
@@ -358,6 +381,52 @@ export class MainMenu {
       ctx.fillText(unlocked ? "UNLOCKED" : "LOCKED", 0, 54);
 
       ctx.restore();
+    }
+  }
+
+  _drawAchievements(ctx) {
+    this._drawTitle(ctx, "ACHIEVEMENTS", "MILESTONES & HONORS");
+    const ach = this.game.achievements;
+    const cols = 2;
+    const cardW = 460;
+    const cardH = 68;
+    const startX = 160;
+    const startY = 250;
+
+    ACHIEVEMENTS.forEach((a, i) => {
+      const col = i % cols;
+      const row = Math.floor(i / cols);
+      const x = startX + col * (cardW + 40);
+      const y = startY + row * (cardH + 14);
+      const unlocked = ach?.isUnlocked(a.id) ?? false;
+
+      ctx.save();
+      ctx.fillStyle = unlocked ? "rgba(245, 158, 11, 0.16)" : "rgba(30, 24, 18, 0.7)";
+      ctx.strokeStyle = unlocked ? "#fbbf24" : "rgba(120, 113, 108, 0.35)";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(x, y, cardW, cardH, 8);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.textAlign = "left";
+      ctx.fillStyle = unlocked ? "#fbbf24" : "#78716c";
+      ctx.font = "700 15px 'Segoe UI', system-ui, sans-serif";
+      ctx.fillText(a.title, x + 16, y + 26);
+
+      ctx.fillStyle = unlocked ? "#fef3c7" : "#a8a29e";
+      ctx.font = "13px 'Segoe UI', system-ui, sans-serif";
+      ctx.fillText(a.desc, x + 16, y + 48);
+
+      ctx.textAlign = "right";
+      ctx.fillStyle = unlocked ? "#34d399" : "#ef4444";
+      ctx.font = "700 12px 'Segoe UI', system-ui, sans-serif";
+      ctx.fillText(unlocked ? "UNLOCKED" : "LOCKED", x + cardW - 16, y + 26);
+      ctx.restore();
+    });
+
+    for (const btn of this.buttons) {
+      this._drawButton(ctx, btn);
     }
   }
 

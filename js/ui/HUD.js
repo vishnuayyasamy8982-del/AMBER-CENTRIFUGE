@@ -334,6 +334,26 @@ export class HUD {
     ctx.font = "12px 'Segoe UI', system-ui, sans-serif";
     ctx.fillText("[A/Q] DRUM A (CW/CCW)  •  [D/E] DRUM B (CCW/CW)  •  [CLICK] ROTATE  •  [ESC] MENU", width / 2, height - 20);
 
+    // Achievement popup notification
+    const pop = game.achievements?.activePopup;
+    if (pop) {
+      ctx.fillStyle = "rgba(28, 25, 23, 0.92)";
+      ctx.strokeStyle = "#fbbf24";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(width - 330, 70, 310, 56, 8);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.textAlign = "left";
+      ctx.fillStyle = "#fbbf24";
+      ctx.font = "700 12px 'Segoe UI', system-ui, sans-serif";
+      ctx.fillText("ACHIEVEMENT UNLOCKED", width - 314, 90);
+      ctx.fillStyle = "#fef3c7";
+      ctx.font = "600 14px 'Segoe UI', system-ui, sans-serif";
+      ctx.fillText(pop.title, width - 314, 110);
+    }
+
     ctx.restore();
   }
 }

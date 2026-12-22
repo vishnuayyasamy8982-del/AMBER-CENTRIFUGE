@@ -76,6 +76,7 @@ export class GameLevel extends BaseLevel {
       }
       saveLevelStars(this.config.id, this.starsEarned);
       unlockNextLevel(this.config.id);
+      this.game?.achievements?.onLevelComplete(this.config.id, this.health, this.maxHealth);
     }
   }
 
@@ -221,6 +222,7 @@ export class GameLevel extends BaseLevel {
       }
       saveLevelStars(this.config.id, this.starsEarned);
       unlockNextLevel(this.config.id);
+      this.game?.achievements?.onLevelComplete(this.config.id, this.health, this.maxHealth);
     }
   }
 
@@ -355,6 +357,7 @@ export class GameLevel extends BaseLevel {
           this.score += pts;
           this.scorePop = 1;
           this.highScore = saveHighScore(this.config.id, this.score);
+          this.game?.achievements?.onOreCollected(this.score, this.combo);
           this.feedbackText = `+${pts} ${ore.type.replace("_", " ")} (x${this.comboMultiplier})`;
           this.feedbackTimer = 1.2;
           this._checkLevelCompletion();

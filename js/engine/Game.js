@@ -42,6 +42,7 @@ export class Game {
     this.menu = null;
     this.audio = null;
     this.settings = null;
+    this.achievements = null;
     this.quality = "HIGH";
 
     this._onResize = this.resize.bind(this);
@@ -66,6 +67,10 @@ export class Game {
   setSettings(settings) {
     this.settings = settings;
     this.settings.applyToGame(this);
+  }
+
+  setAchievements(achievements) {
+    this.achievements = achievements;
   }
 
   toggleFullscreen() {
@@ -232,6 +237,7 @@ export class Game {
 
   update(dt) {
     this.elapsedTime += dt;
+    this.achievements?.update(dt);
 
     if (this.mode === "MENU" && this.menu) {
       this.menu.update(dt);
