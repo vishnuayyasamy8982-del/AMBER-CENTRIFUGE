@@ -23,6 +23,10 @@ export class GameLevel extends BaseLevel {
     this.resinDrops = [];
     this.resinTimer = 0;
     this.resinWave = 0;
+    this.maxHealth = 100;
+    this.health = 100;
+    this.damageFlash = 0;
+    this.isGameOver = false;
     this.separatedCount = 0;
     this.collectedCount = 0;
     this.totalOres = 0;
@@ -34,6 +38,19 @@ export class GameLevel extends BaseLevel {
     this.resinDrops = [];
     this.resinTimer = 1.5;
     this.resinWave = 0;
+    this.maxHealth = 100;
+    this.health = 100;
+    this.damageFlash = 0;
+    this.isGameOver = false;
+  }
+
+  _takeDamage(amount) {
+    if (this.isGameOver) return;
+    this.health = Math.max(0, this.health - amount);
+    this.damageFlash = 1;
+    if (this.health <= 0) {
+      this.isGameOver = true;
+    }
   }
 
   _spawnResinPattern() {
@@ -135,6 +152,19 @@ export class GameLevel extends BaseLevel {
     this.resinDrops = [];
     this.resinTimer = 1.5;
     this.resinWave = 0;
+    this.maxHealth = 100;
+    this.health = 100;
+    this.damageFlash = 0;
+    this.isGameOver = false;
+  }
+
+  _takeDamage(amount) {
+    if (this.isGameOver) return;
+    this.health = Math.max(0, this.health - amount);
+    this.damageFlash = 1;
+    if (this.health <= 0) {
+      this.isGameOver = true;
+    }
   }
 
   _spawnResinPattern() {
@@ -182,6 +212,11 @@ export class GameLevel extends BaseLevel {
   }
 
   update(dt) {
+    if (this.damageFlash > 0) {
+      this.damageFlash = Math.max(0, this.damageFlash - dt * 3);
+    }
+    if (this.isGameOver) return;
+
     super.update(dt);
     if (this.feedbackTimer > 0) {
       this.feedbackTimer = Math.max(0, this.feedbackTimer - dt);
@@ -214,6 +249,7 @@ export class GameLevel extends BaseLevel {
         if (dx * dx + dy * dy <= hitDist * hitDist) {
           if (ore.contaminate()) {
             drop.active = false;
+            this._takeDamage(15 + this.config.id * 3);
             this.feedbackText = "RESIN CONTAMINATION!";
             this.feedbackTimer = 1.4;
           }
@@ -302,6 +338,12 @@ export class GameLevel extends BaseLevel {
 
   onKeyDown(key) {
     const k = key.toLowerCase();
+    if (this.isGameOver) {
+      if (k === "r") {
+        this.game?.startLevel(this.config.id);
+      }
+      return;
+    }
     if (k === "a" || k === "1" || key === "arrowleft") {
       if (this.core?.rotateDrum("A", 1)) {
         this.game?.audio?.playClick();

@@ -4,9 +4,18 @@
 export class HUD {
   constructor() {
     this.menuBtn = { x: 1140, y: 16, w: 120, h: 36 };
+    this.retryBtn = { x: 540, y: 400, w: 200, h: 52 };
   }
 
   onPointerDown(x, y, game) {
+    if (game.currentLevel?.isGameOver) {
+      const r = this.retryBtn;
+      if (x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h) {
+        game.audio?.playClick();
+        game.startLevel(game.currentLevel.config.id);
+        return true;
+      }
+    }
     const b = this.menuBtn;
     if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) {
       game.audio?.playClick();
@@ -73,6 +82,72 @@ export class HUD {
         (currentLevel.targetDirection ?? 1) > 0 ? "FORWARD >>" : "<< REVERSE";
       ctx.fillStyle = "#f59e0b";
       ctx.fillText(`CONVEYOR: ${dirLabel}`, 16, 104);
+    }
+
+    // Health bar
+    if (typeof currentLevel?.health === "number") {
+      const hp = currentLevel.health;
+      const maxHp = currentLevel.maxHealth || 100;
+      const ratio = Math.max(0, Math.min(1, hp / maxHp));
+      const barX = 16;
+      const barY = 120;
+      const barW = 180;
+      const barH = 12;
+
+      ctx.fillStyle = "rgba(28, 25, 23, 0.85)";
+      ctx.fillRect(barX, barY, barW, barH);
+
+      ctx.fillStyle = ratio <= 0.3 ? "#ef4444" : ratio <= 0.6 ? "#f59e0b" : "#34d399";
+      ctx.fillRect(barX, barY, barW * ratio, barH);
+
+      ctx.strokeStyle = "rgba(254, 243, 199, 0.4)";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(barX, barY, barW, barH);
+
+      ctx.fillStyle = "#fef3c7";
+      ctx.font = "600 11px 'Segoe UI', system-ui, sans-serif";
+      ctx.fillText(`HP: ${hp}/${maxHp}`, barX + barW + 8, barY + 10);
+
+      if (ratio > 0 && ratio <= 0.3) {
+        ctx.fillStyle = "#ef4444";
+        ctx.font = "700 12px 'Segoe UI', system-ui, sans-serif";
+        ctx.fillText("LOW HEALTH WARNING!", barX, barY + 28);
+      }
+    }
+
+    // Damage flash overlay
+    if (currentLevel?.damageFlash > 0) {
+      ctx.fillStyle = `rgba(239, 68, 68, ${currentLevel.damageFlash * 0.28})`;
+      ctx.fillRect(0, 0, width, height);
+    }
+
+    // Game Over overlay
+    if (currentLevel?.isGameOver) {
+      ctx.fillStyle = "rgba(11, 9, 7, 0.82)";
+      ctx.fillRect(0, 0, width, height);
+
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#ef4444";
+      ctx.font = "800 44px 'Segoe UI', system-ui, sans-serif";
+      ctx.fillText("CONTAINMENT FAILED", cx, 310);
+
+      ctx.fillStyle = "#fef3c7";
+      ctx.font = "500 18px 'Segoe UI', system-ui, sans-serif";
+      ctx.fillText("Press [R] or click RETRY to restart sector", cx, 355);
+
+      const r = this.retryBtn;
+      ctx.fillStyle = "rgba(245, 158, 11, 0.22)";
+      ctx.strokeStyle = "#fbbf24";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(r.x, r.y, r.w, r.h, 8);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#fef3c7";
+      ctx.font = "700 20px 'Segoe UI', system-ui, sans-serif";
+      ctx.textBaseline = "middle";
+      ctx.fillText("RETRY", r.x + r.w / 2, r.y + r.h / 2 + 1);
     }
 
     if (currentLevel?.feedbackTimer > 0 && currentLevel.feedbackText) {
