@@ -1,25 +1,32 @@
 /**
- * Core animated centrifuge entity for AMBER CENTRIFUGE (G1288).
+ * Detailed circular industrial centrifuge mechanism for AMBER CENTRIFUGE (G1288).
+ * Features outer ore collector rings, mechanical connecting structures,
+ * two interactive density drum nodes, and glowing amber energy effects.
  */
 export class CentrifugeCore {
   /**
    * @param {number} x
    * @param {number} y
    * @param {number} radius
+   * @param {string} [accentColor="#f59e0b"]
    */
-  constructor(x, y, radius) {
+  constructor(x, y, radius, accentColor = "#f59e0b") {
     this.x = x;
     this.y = y;
     this.radius = radius;
+    this.accentColor = accentColor;
+
     this.rotation = 0;
+    this.drumSpin = 0;
     this.spinSpeed = 0.65;
+    this.time = 0;
+
+    this.drums = [
+      { id: "A", label: "DENSITY-A", hover: 0, pulse: 0, active: false },
+      { id: "B", label: "DENSITY-B", hover: 0, pulse: 0, active: false },
+    ];
   }
 
-  /**
-   * @param {number} x
-   * @param {number} y
-   * @param {number} radius
-   */
   setBounds(x, y, radius) {
     this.x = x;
     this.y = y;
@@ -27,61 +34,191 @@ export class CentrifugeCore {
   }
 
   /**
-   * @param {number} dt
+   * Compute current world positions of both density drum nodes.
    */
-  update(dt) {
-    this.rotation += dt * this.spinSpeed;
+  getDrumPositions() {
+    const armDist = this.radius * 0.56;
+    const drumRadius = this.radius * 0.2;
+    return [
+      {
+        drum: this.drums[0],
+        x: this.x + Math.cos(this.rotation) * armDist,
+        y: this.y + Math.sin(this.rotation) * armDist,
+        r: drumRadius,
+      },
+      {
+        drum: this.drums[1],
+        x: this.x + Math.cos(this.rotation + Math.PI) * armDist,
+        y: this.y + Math.sin(this.rotation + Math.PI) * armDist,
+        r: drumRadius,
+      },
+    ];
   }
 
-  /**
-   * @param {CanvasRenderingContext2D} ctx
-   */
+  onPointerMove(x, y) {
+    const positions = this.getDrumPositions();
+    for (const pos of positions) {
+      const dx = x - pos.x;
+      const dy = y - pos.y;
+      pos.drum._isHovered = dx * dx + dy * dy <= pos.r * pos.r;
+    }
+  }
+
+  onPointerDown(x, y) {
+    const positions = this.getDrumPositions();
+    for (const pos of positions) {
+      const dx = x - pos.x;
+      const dy = y - pos.y;
+      if (dx * dx + dy * dy <= pos.r * pos.r) {
+        pos.drum.active = !pos.drum.active;
+        pos.drum.pulse = 1;
+        return pos.drum.id;
+      }
+    }
+    return null;
+  }
+
+  update(dt) {
+    this.time += dt;
+    this.rotation += dt * this.spinSpeed;
+    this.drumSpin -= dt * (this.spinSpeed * 1.8);
+
+    for (const d of this.drums) {
+      const targetHover = d._isHovered ? 1 : 0;
+      d.hover += (targetHover - d.hover) * Math.min(1, dt * 12);
+      d.pulse = Math.max(0, d.pulse - dt * 2.5);
+    }
+  }
+
   render(ctx) {
-    const { x, y, radius, rotation } = this;
+    const { x, y, radius, rotation, accentColor } = this;
 
     ctx.save();
     ctx.translate(x, y);
 
-    // Outer containment ring
-    ctx.strokeStyle = "rgba(245, 158, 11, 0.35)";
-    ctx.lineWidth = 2;
+    // 1. Outer ore collector ring (industrial segmented bays)
+    ctx.strokeStyle = "rgba(120, 113, 108, 0.45)";
+    ctx.lineWidth = 10;
     ctx.beginPath();
     ctx.arc(0, 0, radius, 0, Math.PI * 2);
     ctx.stroke();
 
-    // Rotating segmented ring
     ctx.save();
-    ctx.rotate(rotation);
-    ctx.strokeStyle = "#f59e0b";
-    ctx.lineWidth = 4;
-    for (let i = 0; i < 6; i++) {
-      const start = (i * Math.PI) / 3 + 0.1;
-      const end = start + Math.PI / 3 - 0.25;
+    ctx.rotate(-rotation * 0.35);
+    ctx.strokeStyle = accentColor;
+    ctx.lineWidth = 3;
+    for (let i = 0; i < 8; i++) {
+      const start = (i * Math.PI) / 4 + 0.08;
+      const end = start + Math.PI / 4 - 0.16;
       ctx.beginPath();
-      ctx.arc(0, 0, radius * 0.78, start, end);
+      ctx.arc(0, 0, radius * 0.94, start, end);
       ctx.stroke();
     }
     ctx.restore();
 
-    // Inner counter-rotating ring
+    // 2. Mechanical connecting structure (rotor arm + energy conduits)
+    const armDist = radius * 0.56;
     ctx.save();
-    ctx.rotate(-rotation * 1.4);
-    ctx.strokeStyle = "rgba(251, 191, 36, 0.7)";
-    ctx.lineWidth = 2;
-    ctx.setLineDash([12, 10]);
+    ctx.rotate(rotation);
+
+    // Structural steel beam
+    ctx.strokeStyle = "#44403c";
+    ctx.lineWidth = 14;
     ctx.beginPath();
-    ctx.arc(0, 0, radius * 0.52, 0, Math.PI * 2);
+    ctx.moveTo(-armDist, 0);
+    ctx.lineTo(armDist, 0);
+    ctx.stroke();
+
+    // Glowing amber energy conduit
+    const pulseAlpha = 0.55 + 0.35 * Math.sin(this.time * 4);
+    ctx.strokeStyle = accentColor;
+    ctx.globalAlpha = pulseAlpha;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(-armDist, 0);
+    ctx.lineTo(armDist, 0);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+
+    // Cross-struts
+    ctx.strokeStyle = "rgba(168, 162, 158, 0.35)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(0, 0, radius * 0.36, 0, Math.PI * 2);
     ctx.stroke();
     ctx.restore();
 
-    // Core glow
-    const grad = ctx.createRadialGradient(0, 0, 4, 0, 0, radius * 0.32);
-    grad.addColorStop(0, "rgba(251, 191, 36, 0.85)");
+    // 3. Central hub & amber core glow
+    const grad = ctx.createRadialGradient(0, 0, 4, 0, 0, radius * 0.28);
+    grad.addColorStop(0, "rgba(251, 191, 36, 0.95)");
     grad.addColorStop(1, "rgba(245, 158, 11, 0)");
     ctx.fillStyle = grad;
     ctx.beginPath();
-    ctx.arc(0, 0, radius * 0.32, 0, Math.PI * 2);
+    ctx.arc(0, 0, radius * 0.28, 0, Math.PI * 2);
     ctx.fill();
+
+    ctx.fillStyle = "#1c1917";
+    ctx.strokeStyle = accentColor;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(0, 0, radius * 0.14, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.restore();
+
+    // 4. Two connected interactive density drum nodes
+    const positions = this.getDrumPositions();
+    for (const pos of positions) {
+      this._drawDensityDrum(ctx, pos);
+    }
+  }
+
+  _drawDensityDrum(ctx, { drum, x, y, r }) {
+    const scale = 1 + drum.hover * 0.1 + drum.pulse * 0.12;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale, scale);
+
+    // Drum aura
+    if (drum.active || drum.hover > 0.05) {
+      ctx.fillStyle = drum.active
+        ? "rgba(251, 191, 36, 0.28)"
+        : "rgba(245, 158, 11, 0.18)";
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 1.45, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Drum body
+    ctx.fillStyle = "#1c1917";
+    ctx.strokeStyle = drum.active ? "#fde047" : this.accentColor;
+    ctx.lineWidth = drum.active ? 3.5 : 2.5;
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Inner rotating turbine blades
+    ctx.save();
+    ctx.rotate(this.drumSpin);
+    ctx.strokeStyle = "rgba(254, 243, 199, 0.7)";
+    ctx.lineWidth = 2;
+    for (let i = 0; i < 3; i++) {
+      const a = (i * Math.PI * 2) / 3;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(Math.cos(a) * r * 0.72, Math.sin(a) * r * 0.72);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // Drum ID label
+    ctx.fillStyle = "#fef3c7";
+    ctx.font = "700 12px 'Segoe UI', system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(drum.id, 0, 1);
 
     ctx.restore();
   }

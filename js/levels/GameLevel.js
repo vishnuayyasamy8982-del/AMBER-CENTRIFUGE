@@ -30,9 +30,25 @@ export class GameLevel extends BaseLevel {
     const cy = game.height / 2;
     const radius = Math.min(game.width, game.height) * 0.24;
 
-    this.core = new CentrifugeCore(cx, cy, radius);
+    this.core = new CentrifugeCore(
+      cx,
+      cy,
+      radius,
+      this.config.theme?.crystalColor ?? "#f59e0b"
+    );
     this.core.spinSpeed = this.config.spinSpeed;
     this.addEntity(this.core);
+  }
+
+  onPointerMove(x, y) {
+    this.core?.onPointerMove(x, y);
+  }
+
+  onPointerDown(x, y) {
+    const hitId = this.core?.onPointerDown(x, y);
+    if (hitId) {
+      this.game?.audio?.playClick();
+    }
   }
 
   /**

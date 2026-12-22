@@ -98,6 +98,8 @@ export class Game {
     const { x, y } = this.getLogicalPoint(e.clientX, e.clientY);
     if (this.mode === "MENU" && this.menu) {
       this.menu.onPointerMove(x, y);
+    } else if (this.mode === "PLAYING" && this.currentLevel?.onPointerMove) {
+      this.currentLevel.onPointerMove(x, y);
     }
   }
 
@@ -106,8 +108,9 @@ export class Game {
     const { x, y } = this.getLogicalPoint(e.clientX, e.clientY);
     if (this.mode === "MENU" && this.menu) {
       this.menu.onPointerDown(x, y);
-    } else if (this.mode === "PLAYING" && this.ui?.onPointerDown) {
-      this.ui.onPointerDown(x, y, this);
+    } else if (this.mode === "PLAYING") {
+      if (this.ui?.onPointerDown?.(x, y, this)) return;
+      this.currentLevel?.onPointerDown?.(x, y);
     }
   }
 
