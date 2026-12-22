@@ -1,15 +1,18 @@
+import { LEVELS } from "../levels/LevelData.js";
+import { GameLevel } from "../levels/GameLevel.js";
+
 /**
  * Centralized Game Engine for AMBER CENTRIFUGE (G1288)
  * Manages the requestAnimationFrame loop, delta-time, responsive
- * aspect-ratio canvas scaling, active level, and UI overlay.
+ * aspect-ratio canvas scaling, active level, and UI/menu state.
  */
 export class Game {
   /**
    * @param {HTMLCanvasElement} canvas
    * @param {object} [options]
-   * @param {number} [options.logicalWidth=1280] - Logical 2D game width
-   * @param {number} [options.logicalHeight=720] - Logical 2D game height
-   * @param {number} [options.maxDeltaTime=0.1] - Maximum dt in seconds
+   * @param {number} [options.logicalWidth=1280]
+   * @param {number} [options.logicalHeight=720]
+   * @param {number} [options.maxDeltaTime=0.1]
    */
   constructor(canvas, options = {}) {
     if (!canvas) {
@@ -33,19 +36,38 @@ export class Game {
     this.fps = 0;
     this._rafId = null;
 
+    this.mode = "MENU"; // "MENU" | "PLAYING"
     this.currentLevel = null;
     this.ui = null;
+    this.menu = null;
+    this.audio = null;
 
     this._onResize = this.resize.bind(this);
     this._onFrame = this._loop.bind(this);
+    this._onPointerMove = this._handlePointerMove.bind(this);
+    this._onPointerDown = this._handlePointerDown.bind(this);
   }
 
-  /**
-   * Attach a UI renderer/controller.
-   * @param {object} ui
-   */
   setUI(ui) {
     this.ui = ui;
+  }
+
+  setMenu(menu) {
+    this.menu = menu;
+  }
+
+  setAudio(audio) {
+    this.audio = audio;
+  }
+
+  openMainMenu() {
+    this.mode = "MENU";
+  }
+
+  startLevel(levelId) {
+    const config = LEVELS.find((l) => l.id === levelId) ?? LEVELS[0];
+    this.loadLevel(new GameLevel(config));
+    this.mode = "PLAYING";
   }
 
   /**
@@ -59,6 +81,33 @@ export class Game {
     this.currentLevel = level;
     if (this.currentLevel && typeof this.currentLevel.init === "function") {
       this.currentLevel.init(this);
+    }
+  }
+
+  /**
+   * Convert client pointer coordinates to logical 2D canvas coordinates.
+   */
+  getLogicalPoint(clientX, clientY) {
+    const rect = this.canvas.getBoundingClientRect();
+    const x = ((clientX - rect.left) / rect.width) * this.width;
+    const y = ((clientY - rect.top) / rect.height) * this.height;
+    return { x, y };
+  }
+
+  _handlePointerMove(e) {
+    const { x, y } = this.getLogicalPoint(e.clientX, e.clientY);
+    if (this.mode === "MENU" && this.menu) {
+      this.menu.onPointerMove(x, y);
+    }
+  }
+
+  _handlePointerDown(e) {
+    this.audio?.unlock();
+    const { x, y } = this.getLogicalPoint(e.clientX, e.clientY);
+    if (this.mode === "MENU" && this.menu) {
+      this.menu.onPointerDown(x, y);
+    } else if (this.mode === "PLAYING" && this.ui?.onPointerDown) {
+      this.ui.onPointerDown(x, y, this);
     }
   }
 
@@ -99,35 +148,29 @@ export class Game {
     }
   }
 
-  /**
-   * Start the game loop.
-   */
   start() {
     if (this.isRunning) return;
     this.isRunning = true;
     this.lastTimestamp = 0;
     window.addEventListener("resize", this._onResize);
+    this.canvas.addEventListener("pointermove", this._onPointerMove);
+    this.canvas.addEventListener("pointerdown", this._onPointerDown);
     this.resize();
     this._rafId = requestAnimationFrame(this._onFrame);
   }
 
-  /**
-   * Stop the game loop.
-   */
   stop() {
     if (!this.isRunning) return;
     this.isRunning = false;
     window.removeEventListener("resize", this._onResize);
+    this.canvas.removeEventListener("pointermove", this._onPointerMove);
+    this.canvas.removeEventListener("pointerdown", this._onPointerDown);
     if (this._rafId !== null) {
       cancelAnimationFrame(this._rafId);
       this._rafId = null;
     }
   }
 
-  /**
-   * Internal requestAnimationFrame callback.
-   * @param {number} timestamp
-   */
   _loop(timestamp) {
     if (!this.isRunning) return;
 
@@ -149,12 +192,13 @@ export class Game {
     this._rafId = requestAnimationFrame(this._onFrame);
   }
 
-  /**
-   * Update game state for the current frame.
-   * @param {number} dt - Delta time in seconds
-   */
   update(dt) {
     this.elapsedTime += dt;
+
+    if (this.mode === "MENU" && this.menu) {
+      this.menu.update(dt);
+      return;
+    }
 
     if (this.currentLevel) {
       this.currentLevel.update(dt);
@@ -165,12 +209,14 @@ export class Game {
     }
   }
 
-  /**
-   * Render the current frame in logical 2D coordinates.
-   */
   render() {
     const { ctx, width, height } = this;
     ctx.clearRect(0, 0, width, height);
+
+    if (this.mode === "MENU" && this.menu) {
+      this.menu.render(ctx);
+      return;
+    }
 
     ctx.fillStyle = "#120e0a";
     ctx.fillRect(0, 0, width, height);

@@ -1,6 +1,7 @@
 import { Game } from "./engine/Game.js";
-import { BootLevel } from "./levels/BootLevel.js";
+import { AudioManager } from "./engine/AudioManager.js";
 import { HUD } from "./ui/HUD.js";
+import { MainMenu } from "./ui/MainMenu.js";
 
 /**
  * AMBER CENTRIFUGE (G1288)
@@ -9,6 +10,8 @@ import { HUD } from "./ui/HUD.js";
 const canvas = document.getElementById("gameCanvas");
 const game = new Game(canvas);
 
+game.setAudio(new AudioManager());
 game.setUI(new HUD());
-game.loadLevel(new BootLevel());
+game.setMenu(new MainMenu(game));
+game.openMainMenu();
 game.start();
