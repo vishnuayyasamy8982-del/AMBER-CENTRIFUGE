@@ -31,8 +31,24 @@ export class Ore {
     this.selfSpin = (Math.random() - 0.5) * 2.2;
 
     this.spawnScale = 0;
+    this.state = "ORBIT"; // "ORBIT" | "SEPARATING" | "COLLECTED"
+    this.targetX = 0;
+    this.targetY = 0;
+    this.alpha = 1;
     this.x = centerX + Math.cos(angle) * orbitRadius;
     this.y = centerY + Math.sin(angle) * orbitRadius;
+  }
+
+  startSeparation(tx, ty) {
+    if (this.state !== "ORBIT") return;
+    this.state = "SEPARATING";
+    this.targetX = tx;
+    this.targetY = ty;
+  }
+
+  deflect() {
+    this.angularVelocity = -this.angularVelocity;
+    this.angle += 0.25;
   }
 
   setCenter(cx, cy) {
@@ -41,6 +57,19 @@ export class Ore {
   }
 
   update(dt, maxOrbitRadius) {
+    if (this.state === "COLLECTED") return;
+
+    if (this.state === "SEPARATING") {
+      this.x += (this.targetX - this.x) * Math.min(1, dt * 8);
+      this.y += (this.targetY - this.y) * Math.min(1, dt * 8);
+      this.alpha = Math.max(0, this.alpha - dt * 2.2);
+      this.selfRotation += dt * 6;
+      if (this.alpha <= 0.02) {
+        this.state = "COLLECTED";
+      }
+      return;
+    }
+
     if (this.spawnScale < 1) {
       this.spawnScale = Math.min(1, this.spawnScale + dt * 3.5);
     }
@@ -60,10 +89,12 @@ export class Ore {
   }
 
   render(ctx) {
+    if (this.state === "COLLECTED") return;
     const s = this.radius * this.spawnScale;
     if (s <= 0.5) return;
 
     ctx.save();
+    ctx.globalAlpha = this.alpha;
     ctx.translate(this.x, this.y);
     ctx.rotate(this.selfRotation);
 

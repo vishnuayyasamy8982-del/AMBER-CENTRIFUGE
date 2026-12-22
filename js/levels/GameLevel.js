@@ -17,6 +17,8 @@ export class GameLevel extends BaseLevel {
     this.environment = null;
     this.core = null;
     this.ores = [];
+    this.separatedCount = 0;
+    this.totalOres = 0;
   }
 
   /**
@@ -42,13 +44,41 @@ export class GameLevel extends BaseLevel {
     this.addEntity(this.core);
 
     this.ores = generateOreBatch(this.config.id, cx, cy, radius * 0.9);
+    this.totalOres = this.ores.length;
+    this.separatedCount = 0;
   }
 
   update(dt) {
     super.update(dt);
     const maxOrbit = (this.core?.radius ?? 160) * 0.9;
+    const drumPositions = this.core?.getDrumPositions() ?? [];
+
     for (const ore of this.ores) {
       ore.update(dt, maxOrbit);
+      if (ore.state !== "ORBIT") continue;
+
+      for (const pos of drumPositions) {
+        const dx = ore.x - pos.x;
+        const dy = ore.y - pos.y;
+        const hitDist = ore.radius + pos.r;
+        if (dx * dx + dy * dy <= hitDist * hitDist) {
+          const isLight = ore.density < 2.2;
+          const matchesDrum =
+            (pos.drum.id === "A" && isLight) || (pos.drum.id === "B" && !isLight);
+
+          if (matchesDrum) {
+            const angle = Math.atan2(ore.y - this.core.y, ore.x - this.core.x);
+            const tx = this.core.x + Math.cos(angle) * this.core.radius;
+            const ty = this.core.y + Math.sin(angle) * this.core.radius;
+            ore.startSeparation(tx, ty);
+            this.separatedCount += 1;
+            this.game?.audio?.playClick();
+          } else {
+            ore.deflect();
+          }
+          break;
+        }
+      }
     }
   }
 

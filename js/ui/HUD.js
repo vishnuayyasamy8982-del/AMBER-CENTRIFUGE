@@ -59,6 +59,15 @@ export class HUD {
       );
     }
 
+    if (typeof currentLevel?.separatedCount === "number") {
+      ctx.fillStyle = "#fbbf24";
+      ctx.fillText(
+        `SEPARATED: ${currentLevel.separatedCount} / ${currentLevel.totalOres}`,
+        16,
+        64
+      );
+    }
+
     // Top-right MENU button
     const b = this.menuBtn;
     ctx.fillStyle = "rgba(245, 158, 11, 0.16)";
