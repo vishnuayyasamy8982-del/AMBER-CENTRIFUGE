@@ -3,6 +3,7 @@ import { AmberEnvironment } from "../entities/AmberEnvironment.js";
 import { CentrifugeCore } from "../entities/CentrifugeCore.js";
 import { CollectorRing } from "../entities/CollectorRing.js";
 import { ResinDrop } from "../entities/ResinDrop.js";
+import { PowerUp, POWERUP_TYPES } from "../entities/PowerUp.js";
 import { generateOreBatch } from "../engine/OreGenerator.js";
 import { getHighScore, saveHighScore, unlockNextLevel, saveLevelStars, DIFFICULTIES, getSelectedDifficulty } from "./LevelData.js";
 
@@ -21,6 +22,9 @@ export class GameLevel extends BaseLevel {
     this.core = null;
     this.collectors = [];
     this.ores = [];
+    this.powerUps = [];
+    this.activePowerUps = {}; // { SPEED: remainingSec, SHIELD: remainingSec, SLOW_MO: remainingSec }
+    this.powerUpTimer = 5;
     this.resinDrops = [];
     this.resinTimer = 0;
     this.resinWave = 0;
@@ -45,6 +49,9 @@ export class GameLevel extends BaseLevel {
     this.targetDirection = 1;
     this.conveyorDirection = 1;
     this.resinDrops = [];
+    this.powerUps = [];
+    this.activePowerUps = {};
+    this.powerUpTimer = 5;
     this.resinTimer = 1.5;
     this.resinWave = 0;
     this.maxHealth = 100;
@@ -193,6 +200,9 @@ export class GameLevel extends BaseLevel {
     this.targetDirection = 1;
     this.conveyorDirection = 1;
     this.resinDrops = [];
+    this.powerUps = [];
+    this.activePowerUps = {};
+    this.powerUpTimer = 5;
     this.resinTimer = 1.5;
     this.resinWave = 0;
     this.maxHealth = 100;
@@ -305,6 +315,52 @@ export class GameLevel extends BaseLevel {
     this.conveyorDirection +=
       (this.targetDirection - this.conveyorDirection) * Math.min(1, dt * 5);
 
+    // Power-up timers & spawning
+    for (const key of Object.keys(this.activePowerUps)) {
+      this.activePowerUps[key] -= dt;
+      if (this.activePowerUps[key] <= 0) delete this.activePowerUps[key];
+    }
+
+    this.powerUpTimer -= dt;
+    if (this.powerUpTimer <= 0 && this.powerUps.length < 2) {
+      const cfg = POWERUP_TYPES[Math.floor(Math.random() * POWERUP_TYPES.length)];
+      const angle = Math.random() * Math.PI * 2;
+      const dist = (this.core?.radius ?? 160) * 0.56;
+      this.powerUps.push(
+        new PowerUp(
+          cfg,
+          (this.core?.x ?? 640) + Math.cos(angle) * dist,
+          (this.core?.y ?? 360) + Math.sin(angle) * dist
+        )
+      );
+      this.powerUpTimer = 9;
+    }
+
+    const drumPositions = this.core?.getDrumPositions() ?? [];
+    for (let i = this.powerUps.length - 1; i >= 0; i--) {
+      const pu = this.powerUps[i];
+      pu.update(dt);
+      for (const pos of drumPositions) {
+        const dx = pu.x - pos.x;
+        const dy = pu.y - pos.y;
+        const hitDist = pu.radius + pos.r;
+        if (dx * dx + dy * dy <= hitDist * hitDist) {
+          if (pu.id === "BONUS_SCORE") {
+            this.score += 250;
+            this.scorePop = 1;
+            this.highScore = saveHighScore(this.config.id, this.score);
+          } else {
+            this.activePowerUps[pu.id] = pu.duration;
+          }
+          this.feedbackText = `POWER-UP: ${pu.label}`;
+          this.feedbackTimer = 1.4;
+          this.game?.audio?.playCollect();
+          this.powerUps.splice(i, 1);
+          break;
+        }
+      }
+    }
+
     // Resin hazard spawning & collision
     this.resinTimer -= dt;
     if (this.resinTimer <= 0) {
@@ -313,9 +369,10 @@ export class GameLevel extends BaseLevel {
       this.resinTimer = baseRate * (this.difficulty?.resinRate ?? 1);
     }
 
+    const resinDt = this.activePowerUps.SLOW_MO ? dt * 0.45 : dt;
     for (let i = this.resinDrops.length - 1; i >= 0; i--) {
       const drop = this.resinDrops[i];
-      drop.update(dt, this.game?.height ?? 720);
+      drop.update(resinDt, this.game?.height ?? 720);
       if (!drop.active) {
         this.resinDrops.splice(i, 1);
         continue;
@@ -327,7 +384,11 @@ export class GameLevel extends BaseLevel {
         const dy = ore.y - drop.y;
         const hitDist = ore.radius + drop.radius;
         if (dx * dx + dy * dy <= hitDist * hitDist) {
-          if (ore.contaminate()) {
+          if (this.activePowerUps.SHIELD) {
+            drop.active = false;
+            this.feedbackText = "SHIELD BLOCKED RESIN!";
+            this.feedbackTimer = 1.0;
+          } else if (ore.contaminate()) {
             drop.active = false;
             this._takeDamage(15 + this.config.id * 3);
             this.game?.audio?.playResinHit();
@@ -341,12 +402,12 @@ export class GameLevel extends BaseLevel {
       }
     }
 
+    const speedMult = this.activePowerUps.SPEED ? 1.5 : 1;
     const maxOrbit = (this.core?.radius ?? 160) * 0.9;
-    const drumPositions = this.core?.getDrumPositions() ?? [];
 
     for (const ore of this.ores) {
       const prevState = ore.state;
-      ore.update(dt, maxOrbit, this.conveyorDirection);
+      ore.update(dt * speedMult, maxOrbit, this.conveyorDirection);
 
       if (prevState === "SEPARATING" && ore.state === "COLLECTED") {
         const isLight = ore.density < 2.2;
@@ -408,6 +469,9 @@ export class GameLevel extends BaseLevel {
     super.render(ctx);
     for (const ore of this.ores) {
       ore.render(ctx);
+    }
+    for (const pu of this.powerUps) {
+      pu.render(ctx);
     }
     for (const drop of this.resinDrops) {
       drop.render(ctx);

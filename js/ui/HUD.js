@@ -189,6 +189,18 @@ export class HUD {
           barY + 92
         );
       }
+
+      // Active Power-Ups
+      const activePU = currentLevel.activePowerUps;
+      if (activePU) {
+        let py = barY + 114;
+        ctx.font = "700 12px 'Segoe UI', system-ui, sans-serif";
+        for (const [key, secs] of Object.entries(activePU)) {
+          ctx.fillStyle = key === "SHIELD" ? "#34d399" : key === "SPEED" ? "#38bdf8" : "#a78bfa";
+          ctx.fillText(`${key}: ${secs.toFixed(1)}s`, barX, py);
+          py += 18;
+        }
+      }
     }
 
     // Damage flash overlay
