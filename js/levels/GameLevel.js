@@ -29,6 +29,7 @@ export class GameLevel extends BaseLevel {
     this.damageFlash = 0;
     this.isGameOver = false;
     this.isLevelComplete = false;
+    this.isPaused = false;
     this.starsEarned = 0;
     this.score = 0;
     this.highScore = 0;
@@ -51,6 +52,7 @@ export class GameLevel extends BaseLevel {
     this.damageFlash = 0;
     this.isGameOver = false;
     this.isLevelComplete = false;
+    this.isPaused = false;
     this.starsEarned = 0;
     this.score = 0;
     this.highScore = getHighScore(this.config.id);
@@ -77,8 +79,13 @@ export class GameLevel extends BaseLevel {
     }
   }
 
-  _takeDamage(amount) {
+  togglePause() {
     if (this.isGameOver || this.isLevelComplete) return;
+    this.isPaused = !this.isPaused;
+  }
+
+  _takeDamage(amount) {
+    if (this.isGameOver || this.isLevelComplete || this.isPaused) return;
     this.health = Math.max(0, this.health - amount);
     this.damageFlash = 1;
     if (this.health <= 0) {
@@ -190,6 +197,7 @@ export class GameLevel extends BaseLevel {
     this.damageFlash = 0;
     this.isGameOver = false;
     this.isLevelComplete = false;
+    this.isPaused = false;
     this.starsEarned = 0;
     this.score = 0;
     this.highScore = getHighScore(this.config.id);
@@ -216,8 +224,13 @@ export class GameLevel extends BaseLevel {
     }
   }
 
-  _takeDamage(amount) {
+  togglePause() {
     if (this.isGameOver || this.isLevelComplete) return;
+    this.isPaused = !this.isPaused;
+  }
+
+  _takeDamage(amount) {
+    if (this.isGameOver || this.isLevelComplete || this.isPaused) return;
     this.health = Math.max(0, this.health - amount);
     this.damageFlash = 1;
     if (this.health <= 0) {
@@ -276,7 +289,7 @@ export class GameLevel extends BaseLevel {
     if (this.scorePop > 0) {
       this.scorePop = Math.max(0, this.scorePop - dt * 4);
     }
-    if (this.isGameOver || this.isLevelComplete) return;
+    if (this.isGameOver || this.isLevelComplete || this.isPaused) return;
 
     super.update(dt);
     if (this.feedbackTimer > 0) {
@@ -392,6 +405,7 @@ export class GameLevel extends BaseLevel {
   }
 
   onPointerMove(x, y) {
+    if (this.isPaused || this.isGameOver || this.isLevelComplete) return;
     this.core?.onPointerMove(x, y);
     if (this.game?.canvas && this.core) {
       this.game.canvas.style.cursor = this.core.isAnyDrumHovered()
@@ -401,6 +415,7 @@ export class GameLevel extends BaseLevel {
   }
 
   onPointerDown(x, y) {
+    if (this.isPaused || this.isGameOver || this.isLevelComplete) return;
     const hitId = this.core?.onPointerDown(x, y);
     if (hitId) {
       this.game?.audio?.playClick();
@@ -409,6 +424,7 @@ export class GameLevel extends BaseLevel {
   }
 
   onKeyDown(key) {
+    if (this.isPaused) return;
     const k = key.toLowerCase();
     if (this.isGameOver) {
       if (k === "r") {

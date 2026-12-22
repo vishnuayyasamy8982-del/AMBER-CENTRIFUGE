@@ -118,8 +118,10 @@ export class Game {
   _handleKeyDown(e) {
     this.audio?.unlock();
     if (e.key === "Escape" && this.mode === "PLAYING") {
-      this.audio?.playClick();
-      this.openMainMenu();
+      if (this.currentLevel && !this.currentLevel.isGameOver && !this.currentLevel.isLevelComplete) {
+        this.audio?.playClick();
+        this.currentLevel.togglePause();
+      }
       return;
     }
     if (this.mode === "PLAYING" && this.currentLevel?.onKeyDown) {

@@ -4,11 +4,45 @@
 export class HUD {
   constructor() {
     this.menuBtn = { x: 1140, y: 16, w: 120, h: 36 };
+    this.pauseBtn = { x: 1008, y: 16, w: 120, h: 36 };
     this.retryBtn = { x: 540, y: 400, w: 200, h: 52 };
     this.nextBtn = { x: 520, y: 420, w: 240, h: 52 };
+    this.pauseMenuButtons = [
+      { label: "RESUME", x: 520, y: 290, w: 240, h: 50, action: "resume" },
+      { label: "RESTART", x: 520, y: 356, w: 240, h: 50, action: "restart" },
+      { label: "MAIN MENU", x: 520, y: 422, w: 240, h: 50, action: "menu" },
+    ];
   }
 
   onPointerDown(x, y, game) {
+    const lvl = game.currentLevel;
+    if (lvl?.isPaused) {
+      for (const btn of this.pauseMenuButtons) {
+        if (x >= btn.x && x <= btn.x + btn.w && y >= btn.y && y <= btn.y + btn.h) {
+          game.audio?.playClick();
+          if (btn.action === "resume") lvl.togglePause();
+          else if (btn.action === "restart") game.startLevel(lvl.config.id);
+          else if (btn.action === "menu") game.openMainMenu();
+          return true;
+        }
+      }
+      return true;
+    }
+
+    const p = this.pauseBtn;
+    if (
+      lvl &&
+      !lvl.isGameOver &&
+      !lvl.isLevelComplete &&
+      x >= p.x &&
+      x <= p.x + p.w &&
+      y >= p.y &&
+      y <= p.y + p.h
+    ) {
+      game.audio?.playClick();
+      lvl.togglePause();
+      return true;
+    }
     if (game.currentLevel?.isLevelComplete) {
       const n = this.nextBtn;
       if (x >= n.x && x <= n.x + n.w && y >= n.y && y <= n.y + n.h) {
@@ -231,6 +265,32 @@ export class HUD {
       ctx.fillText(nextLabel, n.x + n.w / 2, n.y + n.h / 2 + 1);
     }
 
+    // Pause Menu overlay
+    if (currentLevel?.isPaused) {
+      ctx.fillStyle = "rgba(11, 9, 7, 0.84)";
+      ctx.fillRect(0, 0, width, height);
+
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#fbbf24";
+      ctx.font = "800 44px 'Segoe UI', system-ui, sans-serif";
+      ctx.fillText("PAUSED", cx, 220);
+
+      for (const btn of this.pauseMenuButtons) {
+        ctx.fillStyle = "rgba(245, 158, 11, 0.18)";
+        ctx.strokeStyle = "#f59e0b";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(btn.x, btn.y, btn.w, btn.h, 8);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = "#fef3c7";
+        ctx.font = "700 18px 'Segoe UI', system-ui, sans-serif";
+        ctx.textBaseline = "middle";
+        ctx.fillText(btn.label, btn.x + btn.w / 2, btn.y + btn.h / 2 + 1);
+      }
+    }
+
     if (currentLevel?.feedbackTimer > 0 && currentLevel.feedbackText) {
       ctx.textAlign = "center";
       ctx.fillStyle = "#fef3c7";
@@ -238,7 +298,22 @@ export class HUD {
       ctx.fillText(currentLevel.feedbackText, cx, 42);
     }
 
-    // Top-right MENU button
+    // Top-right PAUSE & MENU buttons
+    const p = this.pauseBtn;
+    ctx.fillStyle = "rgba(245, 158, 11, 0.16)";
+    ctx.strokeStyle = "rgba(245, 158, 11, 0.6)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(p.x, p.y, p.w, p.h, 6);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#fef3c7";
+    ctx.font = "700 14px 'Segoe UI', system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("PAUSE", p.x + p.w / 2, p.y + p.h / 2 + 1);
+
     const b = this.menuBtn;
     ctx.fillStyle = "rgba(245, 158, 11, 0.16)";
     ctx.strokeStyle = "rgba(245, 158, 11, 0.6)";
