@@ -5,6 +5,7 @@ import { CollectorRing } from "../entities/CollectorRing.js";
 import { ResinDrop } from "../entities/ResinDrop.js";
 import { PowerUp, POWERUP_TYPES } from "../entities/PowerUp.js";
 import { ParticleSystem } from "../engine/ParticleSystem.js";
+import { TutorialOverlay } from "../ui/TutorialOverlay.js";
 import { generateOreBatch } from "../engine/OreGenerator.js";
 import { getHighScore, saveHighScore, unlockNextLevel, saveLevelStars, DIFFICULTIES, getSelectedDifficulty } from "./LevelData.js";
 
@@ -25,6 +26,7 @@ export class GameLevel extends BaseLevel {
     this.ores = [];
     this.powerUps = [];
     this.particles = new ParticleSystem();
+    this.tutorial = new TutorialOverlay();
     this.activePowerUps = {}; // { SPEED: remainingSec, SHIELD: remainingSec, SLOW_MO: remainingSec }
     this.powerUpTimer = 5;
     this.resinDrops = [];
@@ -53,6 +55,7 @@ export class GameLevel extends BaseLevel {
     this.resinDrops = [];
     this.powerUps = [];
     this.particles = new ParticleSystem();
+    this.tutorial = new TutorialOverlay();
     this.activePowerUps = {};
     this.powerUpTimer = 5;
     this.resinTimer = 1.5;
@@ -97,7 +100,7 @@ export class GameLevel extends BaseLevel {
   }
 
   _takeDamage(amount) {
-    if (this.isGameOver || this.isLevelComplete || this.isPaused) return;
+    if (this.isGameOver || this.isLevelComplete || this.isPaused || this.tutorial?.active) return;
     this.health = Math.max(0, this.health - amount);
     this.damageFlash = 1;
     if (this.health <= 0) {
@@ -205,6 +208,7 @@ export class GameLevel extends BaseLevel {
     this.resinDrops = [];
     this.powerUps = [];
     this.particles = new ParticleSystem();
+    this.tutorial = new TutorialOverlay();
     this.activePowerUps = {};
     this.powerUpTimer = 5;
     this.resinTimer = 1.5;
@@ -249,7 +253,7 @@ export class GameLevel extends BaseLevel {
   }
 
   _takeDamage(amount) {
-    if (this.isGameOver || this.isLevelComplete || this.isPaused) return;
+    if (this.isGameOver || this.isLevelComplete || this.isPaused || this.tutorial?.active) return;
     this.health = Math.max(0, this.health - amount);
     this.damageFlash = 1;
     if (this.health <= 0) {
@@ -308,7 +312,7 @@ export class GameLevel extends BaseLevel {
     if (this.scorePop > 0) {
       this.scorePop = Math.max(0, this.scorePop - dt * 4);
     }
-    if (this.isGameOver || this.isLevelComplete || this.isPaused) return;
+    if (this.isGameOver || this.isLevelComplete || this.isPaused || this.tutorial?.active) return;
 
     super.update(dt);
     this.particles.update(dt);

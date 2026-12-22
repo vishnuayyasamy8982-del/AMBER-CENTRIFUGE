@@ -16,6 +16,12 @@ export class HUD {
 
   onPointerDown(x, y, game) {
     const lvl = game.currentLevel;
+    if (lvl?.tutorial?.active) {
+      if (lvl.tutorial.onPointerDown(x, y)) {
+        game.audio?.playClick();
+        return true;
+      }
+    }
     if (lvl?.isPaused) {
       for (const btn of this.pauseMenuButtons) {
         if (x >= btn.x && x <= btn.x + btn.w && y >= btn.y && y <= btn.y + btn.h) {
@@ -380,6 +386,10 @@ export class HUD {
       ctx.fillStyle = "#fef3c7";
       ctx.font = "600 14px 'Segoe UI', system-ui, sans-serif";
       ctx.fillText(pop.title, width - 314, 110);
+    }
+
+    if (currentLevel?.tutorial?.active) {
+      currentLevel.tutorial.render(ctx, width, height);
     }
 
     ctx.restore();
