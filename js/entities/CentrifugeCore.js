@@ -22,9 +22,31 @@ export class CentrifugeCore {
     this.time = 0;
 
     this.drums = [
-      { id: "A", label: "DENSITY-A", hover: 0, pulse: 0, active: false },
-      { id: "B", label: "DENSITY-B", hover: 0, pulse: 0, active: false },
+      { id: "A", label: "DENSITY-A", hover: 0, pulse: 0, active: false, _isHovered: false },
+      { id: "B", label: "DENSITY-B", hover: 0, pulse: 0, active: false, _isHovered: false },
     ];
+    this.ripples = [];
+  }
+
+  isAnyDrumHovered() {
+    return this.drums.some((d) => d._isHovered);
+  }
+
+  activateDrum(id) {
+    const positions = this.getDrumPositions();
+    const match = positions.find((p) => p.drum.id === id);
+    if (!match) return false;
+    match.drum.active = !match.drum.active;
+    match.drum.pulse = 1;
+    this.ripples.push({
+      x: match.x,
+      y: match.y,
+      r: match.r,
+      maxR: match.r * 2.4,
+      alpha: 0.9,
+      color: this.accentColor,
+    });
+    return true;
   }
 
   setBounds(x, y, radius) {
@@ -70,8 +92,7 @@ export class CentrifugeCore {
       const dx = x - pos.x;
       const dy = y - pos.y;
       if (dx * dx + dy * dy <= pos.r * pos.r) {
-        pos.drum.active = !pos.drum.active;
-        pos.drum.pulse = 1;
+        this.activateDrum(pos.drum.id);
         return pos.drum.id;
       }
     }
@@ -87,6 +108,15 @@ export class CentrifugeCore {
       const targetHover = d._isHovered ? 1 : 0;
       d.hover += (targetHover - d.hover) * Math.min(1, dt * 12);
       d.pulse = Math.max(0, d.pulse - dt * 2.5);
+    }
+
+    for (let i = this.ripples.length - 1; i >= 0; i--) {
+      const rp = this.ripples[i];
+      rp.r += dt * 140;
+      rp.alpha -= dt * 2.4;
+      if (rp.alpha <= 0) {
+        this.ripples.splice(i, 1);
+      }
     }
   }
 
@@ -171,6 +201,18 @@ export class CentrifugeCore {
     const positions = this.getDrumPositions();
     for (const pos of positions) {
       this._drawDensityDrum(ctx, pos);
+    }
+
+    // 5. Action feedback ripples
+    for (const rp of this.ripples) {
+      ctx.save();
+      ctx.strokeStyle = rp.color;
+      ctx.globalAlpha = Math.max(0, rp.alpha);
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
     }
   }
 

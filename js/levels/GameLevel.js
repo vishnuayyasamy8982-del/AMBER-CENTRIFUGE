@@ -42,12 +42,26 @@ export class GameLevel extends BaseLevel {
 
   onPointerMove(x, y) {
     this.core?.onPointerMove(x, y);
+    if (this.game?.canvas && this.core) {
+      this.game.canvas.style.cursor = this.core.isAnyDrumHovered()
+        ? "pointer"
+        : "default";
+    }
   }
 
   onPointerDown(x, y) {
     const hitId = this.core?.onPointerDown(x, y);
     if (hitId) {
       this.game?.audio?.playClick();
+    }
+  }
+
+  onKeyDown(key) {
+    const k = key.toLowerCase();
+    if (k === "a" || k === "1" || key === "arrowleft") {
+      if (this.core?.activateDrum("A")) this.game?.audio?.playClick();
+    } else if (k === "d" || k === "2" || key === "arrowright") {
+      if (this.core?.activateDrum("B")) this.game?.audio?.playClick();
     }
   }
 

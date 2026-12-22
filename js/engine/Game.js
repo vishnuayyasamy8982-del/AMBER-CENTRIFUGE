@@ -46,6 +46,7 @@ export class Game {
     this._onFrame = this._loop.bind(this);
     this._onPointerMove = this._handlePointerMove.bind(this);
     this._onPointerDown = this._handlePointerDown.bind(this);
+    this._onKeyDown = this._handleKeyDown.bind(this);
   }
 
   setUI(ui) {
@@ -114,6 +115,18 @@ export class Game {
     }
   }
 
+  _handleKeyDown(e) {
+    this.audio?.unlock();
+    if (e.key === "Escape" && this.mode === "PLAYING") {
+      this.audio?.playClick();
+      this.openMainMenu();
+      return;
+    }
+    if (this.mode === "PLAYING" && this.currentLevel?.onKeyDown) {
+      this.currentLevel.onKeyDown(e.key);
+    }
+  }
+
   /**
    * Resize the canvas responsively while maintaining the 2D logical aspect ratio.
    */
@@ -156,6 +169,7 @@ export class Game {
     this.isRunning = true;
     this.lastTimestamp = 0;
     window.addEventListener("resize", this._onResize);
+    window.addEventListener("keydown", this._onKeyDown);
     this.canvas.addEventListener("pointermove", this._onPointerMove);
     this.canvas.addEventListener("pointerdown", this._onPointerDown);
     this.resize();
@@ -166,6 +180,7 @@ export class Game {
     if (!this.isRunning) return;
     this.isRunning = false;
     window.removeEventListener("resize", this._onResize);
+    window.removeEventListener("keydown", this._onKeyDown);
     this.canvas.removeEventListener("pointermove", this._onPointerMove);
     this.canvas.removeEventListener("pointerdown", this._onPointerDown);
     if (this._rafId !== null) {

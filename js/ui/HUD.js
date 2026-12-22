@@ -66,6 +66,11 @@ export class HUD {
     ctx.textBaseline = "middle";
     ctx.fillText("MENU", b.x + b.w / 2, b.y + b.h / 2 + 1);
 
+    // Bottom control hint
+    ctx.fillStyle = "rgba(254, 243, 199, 0.5)";
+    ctx.font = "12px 'Segoe UI', system-ui, sans-serif";
+    ctx.fillText("[A / 1] DRUM A   •   [D / 2] DRUM B   •   [CLICK] TOGGLE   •   [ESC] MENU", width / 2, height - 20);
+
     ctx.restore();
   }
 }
