@@ -1,4 +1,4 @@
-import { LEVELS, isLevelUnlocked, DIFFICULTIES, getSelectedDifficulty, setSelectedDifficulty } from "../levels/LevelData.js";
+import { LEVELS, isLevelUnlocked, getLevelStars, DIFFICULTIES, getSelectedDifficulty, setSelectedDifficulty } from "../levels/LevelData.js";
 import { SaveManager } from "../engine/SaveManager.js";
 import { ACHIEVEMENTS } from "../engine/AchievementManager.js";
 
@@ -389,7 +389,12 @@ export class MainMenu {
 
       ctx.fillStyle = unlocked ? "#34d399" : "#ef4444";
       ctx.font = "700 14px 'Segoe UI', system-ui, sans-serif";
-      ctx.fillText(unlocked ? "UNLOCKED" : "LOCKED", 0, 54);
+      ctx.fillText(unlocked ? "UNLOCKED" : "LOCKED", 0, 38);
+
+      const stars = getLevelStars(level.id);
+      ctx.fillStyle = stars > 0 ? "#fbbf24" : "rgba(168, 162, 158, 0.35)";
+      ctx.font = "700 18px 'Segoe UI', system-ui, sans-serif";
+      ctx.fillText("★".repeat(stars) + "☆".repeat(3 - stars), 0, 72);
 
       ctx.restore();
     }

@@ -101,7 +101,15 @@ export class HUD {
     ctx.font = "500 13px 'Segoe UI', system-ui, sans-serif";
     ctx.fillText(sub, cx, cy + radius + 72);
 
-    // Top-left telemetry
+    // Top-left industrial telemetry panel
+    ctx.fillStyle = "rgba(18, 14, 10, 0.72)";
+    ctx.strokeStyle = "rgba(245, 158, 11, 0.35)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(8, 8, 286, currentLevel?.combo > 0 ? 220 : 196, 8);
+    ctx.fill();
+    ctx.stroke();
+
     ctx.textAlign = "left";
     ctx.fillStyle = "rgba(254, 243, 199, 0.65)";
     ctx.font = "12px 'Segoe UI', system-ui, sans-serif";
@@ -281,6 +289,14 @@ export class HUD {
     if (currentLevel?.isPaused) {
       ctx.fillStyle = "rgba(11, 9, 7, 0.84)";
       ctx.fillRect(0, 0, width, height);
+
+      ctx.fillStyle = "rgba(24, 18, 12, 0.94)";
+      ctx.strokeStyle = "rgba(245, 158, 11, 0.55)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(440, 150, 400, 360, 12);
+      ctx.fill();
+      ctx.stroke();
 
       ctx.textAlign = "center";
       ctx.fillStyle = "#fbbf24";
